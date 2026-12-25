@@ -252,3 +252,18 @@
   返回 1 或 2，之前按 type3 生成的 0x85 候选会被设备拒绝。
 - 需要继续还原 `0x408c90 → EncDBMdl` 对 MP280 的记录/输出；`0x408c90` 会调用
   `0x408f20`（GET 0x8a）与 `0x408ff0`，再通过 EncDBMdl 的访问方法取模型相关字节。
+
+### 第二公开实现确认 0x86 可返回数据；MP280 很可能是 type2
+
+- 第二个公开项目 `Frelsi778877/canon-g6000-win`（C#）的 read 路径：
+  `0x81→0x82` 后发 selector `85 00 00 || enc(85 00 00 10 07 7C)`，再发 query
+  `85 00 00 || enc(85 00 00 15)`，随后 `GET 0x86` 返回 20 字节加密块，解码为 ASCII。
+  即 `0x86` 并非总是空；正确 query 应有数据。
+- 砖头按 MP280 表/type3 生成了 query 0x15 的候选
+  `8500003cc0f8c3a5f60ef5c8c530bc09c923b9cdccc1a4`，在 P10 上与 selector 077c 一起发送：
+  两个 SET 均 USB 成功，但 `GET 0x86` 40 次轮询仍 0 字节。原始 JSON SHA-256
+  `0b1bf53b…3943e`。这进一步说明 MP280 的加密类型或 seed 不是目前 type3 假设。
+- `EncDBMdl::0x40a7b0(modelString, rangeValue)` 的返回码有两条：若 `rangeValue` 落在匹配
+  型号记录的**第一区间**返回 **2**；否则检查第二区间/到最后返回 **3**。这很像
+  加密 method/type 选择；MP280 很可能是 **2**，而 G6020 是 3。下一步应转向
+  type2 的 `0x40b4f0/0x40b6a0` 直接变换，结合 v3400 的 `0x409ed0` 确认 20B 明文构造。

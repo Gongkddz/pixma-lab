@@ -205,6 +205,13 @@
     `206e8befe56796543cc7fe267a07e321208c7561977aa2fdfa55a5f0d8afd4d7`。
 - 实验后设备仍 `04A9:12FE service`，GET 0x8a 仍返回原 20 字节；没有执行 EEPROM 读值、
   计数器清零或已知配置写入操作。
+- 追加公开同族实现对照：C# `canon-g6000-win` 的读取路径用 `query 0x15` 后经 `0x86`
+  返回 20B 加密 ASCII。按 MP280 type3 候选在 P10 上试发 selector 077c + query 15：
+  SET 均成功，`GET 0x86` 40 次轮询均为 0 字节。原始 JSON
+  `vendor_85_query15_20261226T025152.json`，SHA-256
+  `0b1bf53be9923ba9d1b3836842a64fbd5bbcf625ccd940e2157f56be1d63943e`；
+  实验后设备仍 `04A9:12FE service`、GET 0x8a 仍返回原 20 字节。说明 query 0x15 在
+  MP280 的 type3 假设下未生效，下一步应转查 EncDBMdl 返回的 method=2 路径。
 
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
