@@ -492,3 +492,15 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 - 关闭工具后自研只读：D=0.0、DF=01000 未变（`state/after-wetting-error002.json`）；
   gitignored 日志 `captures/private/experiments/official_wetting_liquid_error002_20261226.jsonl`。
 - 结论：Wetting Liquid Counter 对 MP280/v3400 不支持；无需/不应尝试写入。
+
+## 2026-12-26 — alpha.10 扩展 EEPROM 字段发布验收
+
+- GitHub Actions `Release v0.1.0-alpha.10` 成功（run `51853689593`，preview）：
+  <https://github.com/Gongkddz/pixma-lab/releases/tag/v0.1.0-alpha.10>。
+- 资产 `pixma-lab-windows-x64.zip` SHA-256
+  `da20cc7cf3f947e7c7e9c162e26d32a72e0ff2116af2f1d1a72ec02f38564463`
+  与 `SHA256SUMS.txt`/asset digest 一致；包内 exe SHA-256
+  `aee3638a09ec22f9f16775dd42d30ac8b5b56eea05d3eb006a56260f8450cd99`。
+- 打包 exe `version --json` = `0.1.0-alpha.10`；健康机维修模式只读运行
+  `eeprom-read --json` 成功，解析 **48 个字段**（ER0..9、CH_NEW_*、IL_*、P_ON、ASF_*、
+  INK_OFF_* 等），D=0.0、DF=01000。本轮没有新的写入（仅只读验证）。
