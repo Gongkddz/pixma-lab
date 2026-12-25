@@ -1,8 +1,8 @@
 """Windows usbprint read-only probes for Canon service mode.
 
-Only the standard class IOCTL IOCTL_USBPRINT_GET_1284_ID is sent here. No
-vendor-specific set/get command and no printer configuration write exists in
-this module.
+`probe` sends only the standard class IOCTL IOCTL_USBPRINT_GET_1284_ID.
+`vendor-read` sends only the verified read-only vendor GET 0x8a request.
+No vendor SET command and no printer configuration write exists in this module.
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ FILE_SHARE_WRITE = 0x02
 OPEN_EXISTING = 3
 ERROR_NO_MORE_ITEMS = 259
 IOCTL_USBPRINT_GET_1284_ID = 0x220034
+IOCTL_USBPRINT_VENDOR_GET_COMMAND = 0x22003C
+VENDOR_GET_8A_REQUEST = b"\x8a\x00\x00"
 
 CANON_VID = "04A9"
 MP288_NORMAL_PID = "1746"
@@ -280,6 +282,74 @@ def read_ieee1284_id(path: str) -> bytes:
             IOCTL_USBPRINT_GET_1284_ID,
             None,
             0,
+            output,
+            len(output),
+            ctypes.byref(returned),
+            None,
+        )
+        if not ok:
+            raise ctypes.WinError(ctypes.get_last_error())
+        return output.raw[: returned.value]
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def read_vendor_get_8a(path: str) -> bytes:
+    """Send only the verified read-only vendor GET 0x8a request.
+
+    The request is exactly three bytes (0x8a, wValue=0x0000); no SET payload is
+    ever sent. Caller must pass a verified service-mode interface. The response
+    is raw/opaque and has no assigned semantics in this project.
+    """
+    _require_windows()
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+    ]
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.DeviceIoControl.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        ctypes.c_void_p,
+    ]
+    kernel32.DeviceIoControl.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.CreateFileW(
+        path,
+        GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        None,
+        OPEN_EXISTING,
+        0,
+        None,
+    )
+    invalid = ctypes.c_void_p(-1).value
+    if handle in (None, 0, invalid):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        request = ctypes.create_string_buffer(VENDOR_GET_8A_REQUEST)
+        output = ctypes.create_string_buffer(256)
+        returned = wintypes.DWORD()
+        ok = kernel32.DeviceIoControl(
+            handle,
+            IOCTL_USBPRINT_VENDOR_GET_COMMAND,
+            request,
+            len(VENDOR_GET_8A_REQUEST),
             output,
             len(output),
             ctypes.byref(returned),

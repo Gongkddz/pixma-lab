@@ -61,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     probe = sub.add_parser("probe", help="只读探测维修模式 MP288 并请求标准 IEEE-1284 设备标识")
     probe.add_argument("--json", action="store_true")
 
+    vendor_read = sub.add_parser(
+        "vendor-read",
+        help="只发送已验证的只读 Vendor GET 0x8a（3 字节请求头，不发送 SET）",
+    )
+    vendor_read.add_argument("--json", action="store_true")
+
     update = sub.add_parser("update", help="检查/下载/安装本仓库 GitHub Releases 的预览版")
     update_sub = update.add_subparsers(dest="update_action", required=True)
 
@@ -275,6 +281,62 @@ def _cmd_probe(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_vendor_read(args: argparse.Namespace) -> int:
+    if sys.platform != "win32":
+        print("错误: 当前 vendor-read 仅支持 Windows usbprint。", file=sys.stderr)
+        return 1
+    try:
+        from .windows_usbprint import (
+            VENDOR_GET_8A_REQUEST,
+            find_usbprint_interfaces,
+            read_vendor_get_8a,
+        )
+
+        interfaces = find_usbprint_interfaces()
+    except OSError as exc:
+        print(f"错误: 枚举 usbprint 接口失败：{exc}", file=sys.stderr)
+        return 1
+    service = [item for item in interfaces if item.is_mp288_service_mode]
+    if not service:
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "reason": "service_mode_device_not_found",
+                    "usbprint_interfaces": [item.to_dict() for item in interfaces],
+                }
+            )
+        else:
+            print("未发现维修模式 usbprint 设备（04A9:12FE）；未发送任何请求。", file=sys.stderr)
+        return 1
+    interface = service[0]
+    try:
+        raw = read_vendor_get_8a(interface.path)
+    except OSError as exc:
+        if args.json:
+            _print_json({"ok": False, "interface": interface.to_dict(), "error": str(exc)})
+        else:
+            print(f"错误: Vendor GET 0x8a 失败：{exc}", file=sys.stderr)
+        return 1
+    payload = {
+        "ok": True,
+        "interface": interface.to_dict(),
+        "request": "IOCTL_USBPRINT_VENDOR_GET_COMMAND (0x22003c, read-only GET)",
+        "request_hex": VENDOR_GET_8A_REQUEST.hex(),
+        "response_length": len(raw),
+        "response_hex": raw.hex(),
+        "note": "raw vendor response; semantics not yet confirmed",
+    }
+    if args.json:
+        _print_json(payload)
+    else:
+        print(f"维修模式设备: {interface.vid_pid} | {interface.path}")
+        print(f"已发送只读 Vendor GET 0x8a（请求 {VENDOR_GET_8A_REQUEST.hex()}，无 SET）")
+        print(f"收到 {len(raw)} 字节原始响应: {raw.hex() or '-'}")
+        print("响应语义尚未确认；未发送任何 SET 或写入命令。")
+    return 0
+
+
 def _human_update(info: UpdateInfo) -> None:
     print(f"当前版本: {info.current}")
     print(f"更新渠道: {'预览（含 prerelease）' if info.channel == 'preview' else '稳定版'}")
@@ -366,6 +428,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_watch(args)
     if args.command == "probe":
         return _cmd_probe(args)
+    if args.command == "vendor-read":
+        return _cmd_vendor_read(args)
     if args.command == "update":
         return _cmd_update(args)
     return 2

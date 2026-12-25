@@ -5,13 +5,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
-### Research
+## [0.1.0-alpha.7] — 2026-12-26
 
-- Quarantined and statically analyzed a third-party Canon Service Tool v3400 archive
-  (never executed, not redistributed): PE/RTTI inspection identified the usbprint
-  vendor transport framing, observed wire command bytes, a trivial "MIS" XOR helper and
-  the `EncComm*` / `EncDB*` layers. Notes: `docs/research/v3400-static-analysis.md`.
-- No printer command from this analysis has been sent yet.
+### Added
+
+- `vendor-read` command: sends only the verified read-only vendor GET `0x8a`
+  request header (`8a 00 00`) via `IOCTL_USBPRINT_VENDOR_GET_COMMAND`
+  (`0x22003c`) to a service-mode MP288 and prints the opaque raw response.
+  No SET command, no arbitrary command parameter, and no write path exists.
+- Research notes for the quarantined Service Tool v3400 static analysis:
+  `docs/research/v3400-static-analysis.md`.
 
 ## [0.1.0-alpha.6] — 2026-12-26
 
