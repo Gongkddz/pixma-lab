@@ -209,3 +209,19 @@
 状态刷新流程，但 `g959/g958` 当前值/语义未确认，仍不向真机发送 0x85。
 下一步：按公开先例的 functor2 send 方向实现编码器，用我们自己的 index/code/shift 表
 和绑定关键字验证；再确认 0x402050 的默认参数后才能构造第一条 0x85。
+
+### 离线 functor3 编码器（未发送）
+
+- 公开 G6020 的 Ground Truth 表明 `0x40aaf0` 输出的 3 字节需反序：P10 的
+  `GET 0x82` 响应 `33 8e f7` 对应真实绑定关键字 **`00 c7 7e a4`**（seed `0x00c77ea4`），
+  而不是此前写的 `a4 7e c7 00`。
+- 私有离线脚本 `captures/private/third-party/analysis/mp280_cipher_probe.py` 已按
+  functor2 send 方向实现 index/code/shift transform、function-block envelope
+  （`00 12 01 code + LCG16`；special 覆盖；indexes 散列；未确认参数暂用 LCG 默认）。
+- 生成的候选（20 字节 payload + 3 字节 wire 头，尚未发真机）：
+  - `0x26` query frame：payload `3cc0cbc3a5f60ef5c80930bc09c923b9cdccc182`；
+  - `0x10` selector（payload 占位 `07 7c`）：payload
+    `3cc0fdc3a5dc0ef5c809d9bc09c923b9cdccc146`。
+- send→recv 往返自检通过。但 G6020 的 `10 07 7c` operand 不能直接证明 MP288 的
+  `g959/g958` 默认值；`0x26` 是否必须紧跟 selector、以及 0x26 的语义尚未确认。
+  **未向 P10 发送任何 0x85 请求。**
