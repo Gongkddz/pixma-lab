@@ -26,7 +26,8 @@
 | Vendor GET 其他命令 | `0x82/0x8c` 返回 Win32 31，`0x86` 成功但 0 字节 | E1 | 同 IOCTL、仅 GET 头 `cmd 00 00`；未试任何 SET；私有 JSON 在 `captures/private/experiments/` |
 | Vendor 握手 `SET 0x81` → `GET 0x82` | 工具静态调用的顺序在 P10 上成功：SET `81 00 00 03` ok；随后 GET `82 00 00` 返回 3 字节 `338ef7` | E1 | 仅这一次通信模式 SET（payload 03，非 EEPROM/计数器写入）；私有 JSON SHA-256 `fad05cda…8f16`；`0x8a` 仍返回原 20 字节；之后未继续发 SET |
 | 握手模式保持 | 重新打开设备、不再发 SET，GET `82 00 00` 仍返回同一 `338ef7` | E1 | 说明握手状态在维修模式会话内保持；后续 GET-only `0x86` 空、`0x8c` error31、`0x8a` 仍为原 20 字节；JSON SHA-256 `e6bad477…e7ab` |
-| 业务加密层 | 已识别 `EncCommService` / `EncCommModeInPTT` / `EncDB*` | ER | 尚未还原命令映射、会话密钥/校验；仅发过一次通信模式 SET 0x81，尚未发业务层/EEPROM SET 或写入 |
+| 加密 0x85 候选实验 | 两版 selector（`10` payload `0000` / `077c`）+ `0x26` query 的 SET 均 USB 层成功；GET `0x86` 持续空 | E1 | functor2/3 编码器已用公开 G6020 GT 逐字节验证；但 P10 无业务回复，绑定 seed/selector 语义/0x26 是否回复仍未确认；未做 EEPROM 读写；JSON SHA-256 `2d61fc73…0af0`、`206e8befe…d4d7` |
+| 业务加密层 | 已识别 `EncCommService` / `EncCommModeInPTT` / `EncDB*` | ER | 尚未还原完整命令映射；已发过通信模式 SET 0x81 及两组 0x85 加密候选（均无业务回复），未做 EEPROM/计数器写入 |
 | EEPROM information 打印 | 手册有，但需 Service Tool；非面板菜单直接按键 | E0 | 未执行；D 值仍未取得 |
 | Service Mode 功能集合 | 打印/EEPROM 保存/深度清洁/计数器清除/面板检查/校正/高风险初始化等 | E0 | 见 `HARDWARE.md` 功能地图；具体命令与可用性未验证 |
 | 废墨 D 值/PS 值位置与编码 | 未知 | — | G 系列协议求解方法可借鉴，寄存器地址不可照搬 |

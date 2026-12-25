@@ -187,6 +187,25 @@
   SHA-256 `e6bad47733e4be7f0cfc4e00ba4cfa986b85cacfc1c785bd943060a94deec7ab`。
 - 实验后设备仍 `04A9:12FE service`；未发 0x85、未发其它 SET、未读 EEPROM/未写入。
 
+### 首次加密 Vendor SET 0x85 候选实验（02:44:41、02:45:05）
+
+- 先验证离线编码器：按公开 G6020 的 Ground Truth 表/密钥跑同一 functor2+functor3 实现，
+  产出 `850000dbbb006759a1b01f842fd583044a3ac351d2b1ef`，与公开捕获逐字节一致。
+- 用 MP280 自己的表、绑定关键字（seed `0x00c77ea4`）和 function-block 生成：
+  - selector `10` payload `0000` → `8500003cc0fdc3a5db0ef5c809a5bc09c923b9cdccc146`
+  - selector `10` payload `077c` → `8500003cc0fdc3a5dc0ef5c809d9bc09c923b9cdccc146`
+  - query `26` → `8500003cc0cbc3a5f60ef5c80930bc09c923b9cdccc182`
+- 在 P10 上两组实验各发一次 selector + query（SET 0x85，Internet IOCTL `0x220038`），
+  `DeviceIoControl` 均返回成功；随后 GET `0x86`（三/二十次轮询）始终返回 0 字节。
+  这可能是 0x26 本来无回复、selector 参数/上下文不符或绑定密钥仍未对齐，未作定论。
+- 原始 JSON（gitignored）：
+  - `vendor_85_selector10_query26_20261226T024441.json`，SHA-256
+    `2d61fc730821d20e07d85e7bdffd28cf2a83121eb248a829a68baee42e520af0`；
+  - `vendor_85_selector10_077c_query26_20261226T024505.json`，SHA-256
+    `206e8befe56796543cc7fe267a07e321208c7561977aa2fdfa55a5f0d8afd4d7`。
+- 实验后设备仍 `04A9:12FE service`，GET 0x8a 仍返回原 20 字节；没有执行 EEPROM 读值、
+  计数器清零或已知配置写入操作。
+
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
 - 新增 `vendor-read`：固定只发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`，不暴露任意命令参数，

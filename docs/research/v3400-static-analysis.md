@@ -224,4 +224,10 @@
     `3cc0fdc3a5dc0ef5c809d9bc09c923b9cdccc146`。
 - send→recv 往返自检通过。但 G6020 的 `10 07 7c` operand 不能直接证明 MP288 的
   `g959/g958` 默认值；`0x26` 是否必须紧跟 selector、以及 0x26 的语义尚未确认。
-  **未向 P10 发送任何 0x85 请求。**
+  编写该段时尚未发送 0x85；后续的真机试验见下段。
+
+后续：该 functor2/functor3 实现已用 G6020 公开 Ground Truth 向量逐字节验证一致。
+在 P10 上试发两组 0x85（selector 10 payload 0000/077c + query 26），DeviceIoControl
+均成功，但 GET 0x86 始终为空；设备仍稳定返回 GET 0x82 的 `338ef7` 和 GET 0x8a 的
+20 字节。0x86 空回复可能意味着 0x26 本身不回复、selector 参数不符或绑定 seed 未对齐，
+因此尚未取得任何业务数据，也未进行 EEPROM/计数器写操作。
