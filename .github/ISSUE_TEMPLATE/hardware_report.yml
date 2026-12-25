@@ -1,0 +1,41 @@
+name: Hardware test report / 真机测试报告
+description: Share a read-only observation or a reviewed hardware experiment on a Canon PIXMA.
+title: "[hardware] "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **只读优先。** 未通过 `docs/PROTOCOL.md` 写入放行清单的写操作，请勿公开发布为可复制步骤。
+        请去掉序列号等隐私信息；未经脱敏的抓包不要上传。
+  - type: input
+    id: model
+    attributes:
+      label: Model & firmware/region (if known)
+      placeholder: Canon PIXMA MP288
+    validations:
+      required: true
+  - type: input
+    id: error
+    attributes:
+      label: Panel code / computer support code
+      placeholder: P10 + B200, or P07 + 5B00, or none
+  - type: input
+    id: usb
+    attributes:
+      label: Mode and USB VID:PID
+      placeholder: normal 04A9:1746; service mode PID if observed
+  - type: textarea
+    id: observation
+    attributes:
+      label: What was observed?
+      description: LED behavior, steps, read-only values, evidence level.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmation
+      options:
+        - label: This report contains no write experiment, or the write followed docs/PROTOCOL.md release gates.
+          required: true

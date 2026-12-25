@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install project and build tools
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Test
+        run: pytest
+      - name: Build portable Windows x64 preview and checksum
+        run: python scripts/build_release.py --check-tag
+      - name: Verify artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem release | Format-Table Name, Length
+          $expected = (Get-Content release\SHA256SUMS.txt -Raw).Split(' ')[0]
+          $actual = (Get-FileHash release\pixma-lab-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) { throw "SHA-256 mismatch: $expected vs $actual" }
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          notes="docs/releases/${tag}.md"
+          args=(--title "Pixma Lab ${tag}" --generate-notes --verify-tag)
+          if [ -f "$notes" ]; then
+            args=(--title "Pixma Lab ${tag}" --notes-file "$notes" --verify-tag)
+          fi
+          case "$tag" in
+            *-*) args+=(--prerelease) ;;
+          esac
+          gh release create "$tag" \
+            release/pixma-lab-windows-x64.zip \
+            release/SHA256SUMS.txt \
+            "${args[@]}"

@@ -1,0 +1,28 @@
+name: Bug report / 问题报告
+description: Report a reproducible problem in the CLI, updater or docs.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿粘贴密钥、完整序列号或未脱敏原始抓包。硬件写入问题请改用“硬件测试报告”模板。
+  - type: input
+    id: version
+    attributes:
+      label: Pixma Lab version
+      description: Output of `pixma-lab version --json`
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include expected vs actual behavior and exact commands.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      render: text

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Pixma Lab brand mark">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1623"/>
+      <stop offset="1" stop-color="#102c36"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#7ff1e1"/>
+      <stop offset="0.6" stop-color="#2bb8b0"/>
+      <stop offset="1" stop-color="#137c88"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g opacity="0.32" stroke="#57d8cf" stroke-width="2" fill="none">
+    <path d="M64 128h112v56h72"/>
+    <path d="M448 128H336v56h-72"/>
+    <path d="M64 384h112v-56h72"/>
+    <path d="M448 384H336v-56h-72"/>
+    <circle cx="64" cy="128" r="5" fill="#57d8cf"/>
+    <circle cx="448" cy="128" r="5" fill="#57d8cf"/>
+    <circle cx="64" cy="384" r="5" fill="#57d8cf"/>
+    <circle cx="448" cy="384" r="5" fill="#f2a65a"/>
+  </g>
+  <g filter="url(#glow)">
+    <path d="M256 92c-42 62-108 126-108 206 0 66 46 112 108 112s108-46 108-112c0-80-66-144-108-206z" fill="url(#ink)"/>
+  </g>
+  <path d="M196 298c34-22 86-22 120 0" fill="none" stroke="#eafefb" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+  <path d="M216 336h80" fill="none" stroke="#eafefb" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="256" cy="362" r="9" fill="#ffb86b"/>
+  <circle cx="366" cy="312" r="12" fill="#ffb86b"/>
+</svg>

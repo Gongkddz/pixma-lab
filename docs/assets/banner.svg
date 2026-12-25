@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-label="Pixma Lab - open maintenance workbench for Canon PIXMA MP288">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#08111d"/>
+      <stop offset="0.55" stop-color="#0c1d2b"/>
+      <stop offset="1" stop-color="#10343b"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#7ff1e1"/>
+      <stop offset="0.6" stop-color="#2bb8b0"/>
+      <stop offset="1" stop-color="#137c88"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.84" cy="0.45" r="0.48">
+      <stop offset="0" stop-color="#2bb8b0" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#2bb8b0" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#8fe8e0" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="360" rx="28" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="28" fill="url(#grid)"/>
+  <rect width="1280" height="360" rx="28" fill="url(#halo)"/>
+  <g transform="translate(72 86) scale(0.37)">
+    <rect width="512" height="512" rx="112" fill="#0c1b29" stroke="#2e5c68" stroke-width="4"/>
+    <g opacity="0.32" stroke="#57d8cf" stroke-width="2" fill="none">
+      <path d="M64 128h112v56h72"/><path d="M448 128H336v56h-72"/>
+      <path d="M64 384h112v-56h72"/><path d="M448 384H336v-56h-72"/>
+    </g>
+    <path d="M256 92c-42 62-108 126-108 206 0 66 46 112 108 112s108-46 108-112c0-80-66-144-108-206z" fill="url(#ink)"/>
+    <path d="M196 298c34-22 86-22 120 0" fill="none" stroke="#eafefb" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+    <path d="M216 336h80" fill="none" stroke="#eafefb" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
+    <circle cx="256" cy="362" r="9" fill="#ffb86b"/><circle cx="366" cy="312" r="12" fill="#ffb86b"/>
+  </g>
+  <text x="300" y="112" fill="#6ee7d9" font-family="Consolas, ui-monospace, monospace" font-size="22" letter-spacing="6">OPEN MAINTENANCE WORKBENCH</text>
+  <text x="294" y="210" fill="#f4fbfc" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="92" font-weight="750" letter-spacing="2">PIXMA LAB</text>
+  <text x="300" y="262" fill="#a9c6cd" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="29">Canon PIXMA MP288 · 开源维修实验台</text>
+  <text x="300" y="304" fill="#7f9da7" font-family="Consolas, Microsoft YaHei, monospace" font-size="20" letter-spacing="1">OBSERVE  /  DOCUMENT  /  VERIFY  /  REPAIR</text>
+  <g transform="translate(1022 70)" opacity="0.88">
+    <rect x="0" y="66" width="180" height="124" rx="18" fill="#0f2531" stroke="#2c6870" stroke-width="2"/>
+    <rect x="28" y="24" width="124" height="58" rx="6" fill="#e8f5f3" opacity="0.92"/>
+    <path d="M44 43h70M44 57h48" stroke="#143b45" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+    <rect x="26" y="168" width="128" height="22" rx="6" fill="#e8f5f3" opacity="0.86"/>
+    <circle cx="152" cy="96" r="6" fill="#ffb86b"/>
+    <path d="M25 116h130" stroke="#2f7b82" stroke-width="2" stroke-dasharray="4 8"/>
+    <g fill="#6ee7d9">
+      <circle cx="24" cy="206" r="12" opacity="0.18"/><circle cx="24" cy="206" r="5"/>
+      <circle cx="78" cy="230" r="20" opacity="0.13"/><circle cx="78" cy="230" r="6"/>
+      <circle cx="152" cy="214" r="14" opacity="0.18"/><circle cx="152" cy="214" r="5"/>
+    </g>
+  </g>
+  <rect x="0" y="357" width="1280" height="3" fill="#ffb86b" opacity="0.6"/>
+</svg>

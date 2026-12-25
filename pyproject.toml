@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pixma-lab"
+version = "0.1.0a1"
+description = "Open, safety-gated maintenance workbench for Canon PIXMA MP288 printers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+  { name = "Gongkddz" },
+]
+keywords = ["canon", "pixma", "mp288", "printer", "right-to-repair", "waste-ink"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: System :: Hardware",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.8",
+  "pyinstaller>=6.11",
+]
+
+[project.scripts]
+pixma-lab = "pixma_lab.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Gongkddz/pixma-lab"
+Repository = "https://github.com/Gongkddz/pixma-lab"
+Issues = "https://github.com/Gongkddz/pixma-lab/issues"
+Releases = "https://github.com/Gongkddz/pixma-lab/releases"
+Changelog = "https://github.com/Gongkddz/pixma-lab/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pixma_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]

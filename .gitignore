@@ -1,0 +1,37 @@
+# Secrets and local state never belong in the repository.
+.env
+.env.*
+secrets/
+state/
+.tavily/
+
+# Python / tooling environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build and release outputs
+build/
+dist/
+release/
+
+# Local protocol experiments and binary drops
+captures/private/
+*.pcap
+*.pcapng
+*.pcapng.gz
+*.dmp
+*.log
+
+# Editor / OS noise
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

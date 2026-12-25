@@ -1,0 +1,174 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Pixma Lab — open maintenance workbench for Canon PIXMA MP288" width="100%">
+</p>
+
+<h1 align="center">Pixma Lab</h1>
+
+<p align="center"><strong>把佳能 PIXMA 的维修权，拿回自己手里。</strong><br>
+一个面向 Canon PIXMA MP288 的开源、可审计、证据优先的维修实验台。</p>
+
+<p align="center">
+  <a href="https://github.com/Gongkddz/pixma-lab/actions/workflows/ci.yml"><img src="https://github.com/Gongkddz/pixma-lab/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Gongkddz/pixma-lab/releases"><img src="https://img.shields.io/github/v/release/Gongkddz/pixma-lab?include_prereleases&label=preview&color=2bb8b0" alt="Preview release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-f2a65a.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/status-research%20preview-6ee7d9" alt="Research preview">
+</p>
+
+> [!WARNING]
+> **当前是研究预览版。** `v0.1.0-alpha.1` 只提供只读设备枚举与指向本仓库的
+> 自更新；**还没有**实现维修模式通信、废墨读取或废墨清零写入。请不要把它当作
+> 清零软件使用。`P10` 不是废墨满：MP288 的 `P10` 是打印头电压异常（B200），
+> 废墨满对应 `P07`。
+
+## 这是什么
+
+喷墨打印机的“废墨清零”不是魔法：固件在非易失性存储里累计废墨估计值，达到阈值
+就锁机；授权维修工具在**维修模式**下把计数复位。问题是，这些工具通常闭源、不对外
+发布，网络上的“万能清零软件”又来源不明。
+
+**Pixma Lab 想把这件事变成可以公开检查、重复验证的工程。** 项目从两台 MP288 出发：
+一台正常机作为只读基线，一台 `P10` 故障机承担更深入的诊断试验。我们先读懂维修模式
+的 USB 服务通信，验证废墨计数器读取与安全复位，再逐步探测喷头清洁、EEPROM 信息、
+面板自检等可能的服务功能。做到多少写多少，绝不先画按钮再补证据。
+
+<sub>**English:** Pixma Lab is an open, safety-gated maintenance workbench for the Canon PIXMA MP288. The first preview ships read-only USB discovery and a self-updater; service-mode communication and every write operation are still under investigation.</sub>
+
+## 现在能做什么
+
+| 能力 | 状态 | 说明 |
+|---|:---:|---|
+| 只读列出 Canon USB 设备 | 已实现 | Windows SetupAPI / Linux sysfs；不向打印机发送命令 |
+| 本机自检 `doctor` | 已实现 | 显示版本、运行形态、数据目录与设备推断 |
+| 从本仓库检查预览更新 | 已实现 | 查询 `Gongkddz/pixma-lab` 的 GitHub Releases；支持语义化版本与预发布通道 |
+| 校验下载与自定义目录下载 | 已实现 | 强制核对 `SHA256SUMS.txt`；默认缓存到本地数据目录 |
+| Windows 单文件自更新 | 实验性 | 校验后由辅助进程等待退出、替换 exe、保留 `.bak` |
+| 维修模式通信 / 读 EEPROM / 废墨读取 | 研究中 | 目前只有维修手册证据，尚未在真机确认协议 |
+| 废墨计数器复位 / 其他写入 | 未实现 | 在证据、备份、回滚、真机读回全部满足前不会开放 |
+
+完整阶段与退出条件见 [Roadmap](docs/ROADMAP.md)；协议当前已知与未知见
+[Protocol evidence ledger](docs/PROTOCOL.md)。
+
+## 下载与运行
+
+前往 **[GitHub Releases](https://github.com/Gongkddz/pixma-lab/releases)** 下载
+Windows x64 便携包 `pixma-lab-windows-x64.zip`。解压到**你自己可写的目录**
+（不要放在 `C:\Program Files`，也不要用管理员运行），在 PowerShell 中：
+
+```powershell
+cd .\pixma-lab
+.\pixma-lab.exe version
+.\pixma-lab.exe doctor
+.\pixma-lab.exe devices
+```
+
+正常机在线时，`devices` 应能读到 `04A9:1746` 的 MP280 系列接口条目。注意：
+`mode=normal` 只是根据 USB ID 推断；**维修模式的 PID 必须真机实测，不能从 G 系列照抄。**
+
+### 检查与安装更新
+
+```powershell
+.\pixma-lab.exe update check
+.\pixma-lab.exe update download
+.\pixma-lab.exe update install
+```
+
+- 更新源硬编码为本仓库 `Gongkddz/pixma-lab`，不需要 token，也不依赖自建服务器。
+- 当前为预览版时默认接受 prerelease；也可用 `--stable` / `--prerelease` 显式选择。
+- `download` 会验证 zip 的 SHA-256 并检查压缩包结构；哈希不符立即删除并拒绝。
+- `install` 只支持可写目录中的便携 exe：下载、校验后把新 exe 暂存为 `.new`，由
+  PowerShell 辅助进程在当前进程退出后换入，旧版本保留为 `pixma-lab.exe.bak`。
+  安装后程序会退出，请重新启动新版验证：`.\pixma-lab.exe version`。
+- 源码运行（`python -m pixma_lab`）不能自替换，请用 `git pull`。
+
+所有命令均可加 `--json`（`version`、`doctor`、`devices`、`update check/download`）
+便于脚本化。本地缓存/日志在 `%LOCALAPPDATA%\pixma-lab`；可用环境变量
+`PIXMA_LAB_HOME` 覆盖，便于隔离测试。
+
+## 安全边界
+
+- 当前预览**不写打印机**。不要用来源不明的“清零工具”与它混用，也不要从非本仓库的
+  Release 下载更新。
+- 废墨计数器只是估计值。真正维护需要检查/更换废墨垫或接外置废墨瓶；只清零会让
+  饱和的海绵继续吸墨，存在漏墨与腐蚀风险。
+- `P10` 是 VH monitor error / B200，先按硬件故障排查墨盒、打印头、触点与逻辑板，
+  不是计数器问题。详见 [Hardware ledger](docs/HARDWARE.md)。
+- 写入功能的开发门槛写在 [AGENTS.md](AGENTS.md) 与 [SECURITY.md](SECURITY.md)：
+  机型白名单、证据分级、EEPROM 备份、dry-run、单次写入预算、写后读回。任何一项
+  不满足，就不进稳定或预览发布包。
+
+## 开发
+
+需要 Python 3.11+ 与 [uv](https://docs.astral.sh/uv/)；运行时零第三方依赖。
+
+```powershell
+uv sync --extra dev
+uv run ruff check .
+uv run pytest
+uv run pixma-lab doctor
+uv run pixma-lab devices --json
+```
+
+构建 Windows x64 预览包（须在 Windows 上运行）：
+
+```powershell
+uv run python scripts/build_release.py
+# release/pixma-lab-windows-x64.zip
+# release/SHA256SUMS.txt
+```
+
+版本、发布与自更新端到端验收见 [Release runbook](docs/RELEASE.md)。
+
+## 项目结构
+
+```text
+pixma-lab/
+├─ src/pixma_lab/        CLI、只读设备发现、GitHub 更新器
+├─ tests/                不依赖打印机与网络的单元测试
+├─ scripts/              发布构建与校验
+├─ docs/                 路线图、架构、ADR、硬件/协议账本、发布手册
+├─ captures/             抓包登记（原始抓包不入库）
+├─ launcher.py           PyInstaller 入口
+├─ pyproject.toml        PEP 621 元数据与工具配置
+└─ .github/             CI、tag 发布、Dependabot、Issue/PR 模板
+```
+
+更细的分层与未来服务层设计见 [Architecture](docs/ARCHITECTURE.md)。
+
+## 路线图摘要
+
+1. **M0 工程地基**：仓库、CLI、测试、发布与自更新（当前预览）。
+2. **M1 只读摸清维修模式**：正常机与 P10 机的 PID、端点、EEPROM 信息打印。
+3. **M2 本机服务通信**：抓包对照、协议解析、只读废墨计数。
+4. **M3 首个受控写入**：物理废墨处理 → 备份 → 单次复位 → 重启读回。
+5. **M4 更多功能**：只读诊断、清洁、自检等逐项评估。
+6. **M5 更好用**：图形界面、双语输出、可回滚更新体验。
+
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+
+## 贡献与研究伦理
+
+欢迎真机只读报告、协议分析、测试与文档。**不要提交**未经验证的写入命令、原始
+Canon 二进制/维修工具、破解程序、密钥、个人路径或未脱敏抓包。详见
+[CONTRIBUTING.md](CONTRIBUTING.md) 与 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+只操作你拥有或获授权的设备；进入维修模式会改变打印机状态，写入 EEPROM 有损坏
+风险。安全漏洞请按 [SECURITY.md](SECURITY.md) 私下报告。
+
+## 许可证与致谢
+
+本项目原创代码以 [MIT License](LICENSE) 发布。感谢并引用以下公开工作：
+
+- [canon-megatank-reset](https://github.com/Jesssullivan/canon-megatank-reset)
+  （Jess Sullivan；代码 zlib，文档 CC-BY-4.0）：G 系列维护协议逆向、抓包与安全门设计。
+- [canon-g6000-win](https://github.com/Frelsi778877/canon-g6000-win)（zlib）：
+  G6000 Windows 原生实现参考。
+- Canon PIXMA MP280/MP287/MP288 服务参考手册与社区维修知识。
+
+这些上游项目的真机结论只适用于其验证机型；Pixma Lab 不把 G 系列 PID、命令或加密
+当作 MP288 的事实。第三方归属与范围说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+和 [prior-art.md](docs/research/prior-art.md)。
+
+---
+
+<p align="center"><sub>Made with care for repairable hardware. 不夸大，不盲写，每一步留下证据。</sub></p>

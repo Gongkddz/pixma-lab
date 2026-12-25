@@ -1,0 +1,20 @@
+name: Feature request / 功能建议
+description: Suggest a safe, evidence-backed capability for Pixma Lab.
+title: "[idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Do you have evidence, docs or hardware to test it?
+      description: Manual references, captures, observations, available model.
+  - type: textarea
+    id: safety
+    attributes:
+      label: How can this be done read-only or with rollback first?
