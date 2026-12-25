@@ -64,8 +64,60 @@
 
 ## alpha.3 → alpha.4：真实 GitHub 自更新验收
 
-待本版发布后填写；计划使用从 GitHub 下载的真实 `alpha.3` exe，更新到
-`alpha.4`，并核对版本、`.bak`、日志与第二次检查结果。
+**结果：通过。** 使用从 GitHub Release 手动下载、校验并解压的 `alpha.3` exe
+（不是源码或本地构建）。
+
+1. GitHub Release `v0.1.0-alpha.3` 资产 zip 的 SHA-256：
+   `138d48de2271ab471eedf708527576c133055da2d884fd5d1faf9b39f44ab611`，与 Release
+   `SHA256SUMS.txt` 一致；解压 exe 的实际 SHA-256：
+   `ef5afb6ecbdcca7204bcf00068ff1440fa6f235c2e8f1c9e2f2cbb7c3a635fd4`。
+2. 运行旧 exe：
+
+   ```text
+   > .\pixma-lab.exe update install --yes
+   已下载、校验并准备更新到 0.1.0-alpha.4。
+   本程序退出后，辅助进程会等待并替换 exe；成功后重新运行 pixma-lab version 验证。
+   install_exit=0
+   updated_after_seconds=2
+   ```
+
+   （上例省略了两行完整本机路径；实际输出包含备份路径与日志路径。）
+3. 更新后文件与日志：
+
+   ```text
+   pixma-lab.exe      7894b90dca3433c3ed350565adf49029ff8a6f2c886cf2981812add5eee96fde
+   pixma-lab.exe.bak  ef5afb6ecbdcca7204bcf00068ff1440fa6f235c2e8f1c9e2f2cbb7c3a635fd4
+   ```
+
+   `pixma-lab.exe version --json` 报告 `0.1.0-alpha.4`；安装日志：
+
+   ```text
+   helper started for pid 23396
+   updated to 0.1.0-alpha.4
+   ```
+
+4. 从 GitHub 单独下载 `v0.1.0-alpha.4` 的 zip：资产 SHA-256
+   `71711c614d040d37fe82ad9cb4755a744eb14cd6132a4c73fba14e9782d1ad9b`，与
+   `SHA256SUMS.txt` 一致；其中 exe 的 SHA-256 正是
+   `7894b90d…6fde`，与更新后的 exe 逐字节一致；`.bak` 的 SHA-256 正是原 alpha.3 exe。
+5. 更新后再次 `update check --json`：`current=0.1.0-alpha.4`、
+   `latest=0.1.0-alpha.4`、`has_update=false`。
+
+> 观察：`alpha.4` 刚发布后第一次 `update check` 时，GitHub API 短暂仍返回
+> `alpha.3`；片刻后 `update install` 正常发现并安装了 `alpha.4`。这是 GitHub
+> Release 的传播延迟，不是客户端错误；遇到刚发布的版本请稍等再查。
+
+### 发布 / 工作流记录
+
+| Tag | Release workflow | 结果 |
+|---|---|---|
+| `v0.1.0-alpha.1` | 51816630065 | 成功（发布后下载重试缺失被发现） |
+| `v0.1.0-alpha.2` | 51817545577 | 成功（自替换脚本参数缺陷被发现） |
+| `v0.1.0-alpha.3` | 51818155365 | 成功（修复辅助脚本，发布 alpha.4 后验收） |
+| `v0.1.0-alpha.4` | 51818359190 | 成功（完成 alpha.3 → alpha.4 真机自更新验收） |
+
+alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用于自更新；
+请使用 alpha.3 或更新版本（当前为 alpha.4）。
 
 ## 未验证 / 明确不做
 

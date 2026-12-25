@@ -16,6 +16,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 - No printer communication or write capability was added; read-only only.
 
+### Verified
+
+- Downloaded the published alpha.3 from GitHub and ran its `update install --yes`:
+  alpha.4 was downloaded, verified, and swapped in after the old process exited.
+  The updated exe SHA-256 matches the alpha.4 release exe byte-for-byte; the `.bak`
+  matches the original alpha.3 exe; second update check reports up to date.
+
 ## [0.1.0-alpha.3] — 2026-12-26
 
 ### Fixed
