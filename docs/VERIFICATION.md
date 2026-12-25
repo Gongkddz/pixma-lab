@@ -335,3 +335,23 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   `latest=0.1.0-alpha.8`, `has_update=false`, release URL 指向本仓库。
 - 本次未做 alpha.7→alpha.8 的自动替换实测（此前 alpha.6→alpha.7 已验证过自更新路径）；
   当前源码树与 GitHub main 同步。
+
+## 2026-12-26 — Clear Ink Counter Set 受保护 dry-run（未写入）
+
+- 在主机 Service Tool v3400 上加载 `dryrun-hook.js`：Frida 拦截
+  `kernel32!DeviceIoControl`；仅放行握手 `81 000003`，以及解密 envelope 后命令为
+  selector `0x10` / query `0x15` 的只读 `0x85` 帧；**其它任何 `0x220038` 都被改写成
+  无效 IOCTL 且伪造成功返回**，不经过真实打印机驱动。
+- 点击主界面 **Clear Ink Counter → Set（automationId 1015）** 后抓到的真实逻辑：
+  1. SET `81 000003`（放行）；
+  2. SET `85 0000` + Type3(selector `0x10 0000`)（放行，工具收到真实 ack）；
+  3. SET `85 0000` + `625de84a737e5b27327a095a35a4f36a7fc58d08` → 解密 envelope
+     `0012010d e624ea00000159726d19f0c75bc8b546`，**cmd 0x0D**，被拦截。
+  工具随后轮询 GET86（未收到真实写后响应），砖头终止了该进程。
+- cmd 0x0D block：indexes `[3,4]`，special offset 5 = `0x01`，还原 payload `0000`。
+  用自研 `encrypt3(env, 0xde9324)` 复现同一密文，逐字节相同。
+- 之后自研 `pixma-lab eeprom-read --json` 重读 P10：仍 `D_percent=20.7`、
+  `DF=00003`、32 块；确认 dry-run 没有改动打印机。dry-run 原始日志（gitignored）：
+  `captures/private/experiments/official_clear_counter_dryrun_20261226.jsonl`，
+  SHA-256 `57a1aab3…f976a`；重读 JSON `state/after-dryrun-read.json`。
+- **尚未执行 Clear 写命令**；这只是候选写帧证据，不是验证成功的写入。

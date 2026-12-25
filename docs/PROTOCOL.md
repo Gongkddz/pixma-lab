@@ -90,3 +90,17 @@
 5. 真机读数（P10）：`D=020.7`、`DF=00003`、`MP280 V1.050` 等；官方工具与自研
    `eeprom-read` 结果一致。**没有实现清零/写入**；`0x85` 在本项目只由固定只读
    selector/query 构造函数生成，CLI 不接受任意命令。
+
+## 候选写帧（仅 dry-run 捕获，尚未真机写入）
+
+证据级别：**E0 候选 / 拦截日志 E1 仅说明工具意图，不证明写入效果**。
+
+- Clear Ink Counter（Main）流程中，官方工具在 selector `0x10 0000` 的 ack 后直接构造
+  enveloped **cmd `0x0D`**：`0012010d` + 16B 随机，block layout
+  `indexes=[3,4]`、special offset 5 = `0x01`，payload `0000`。候选原始 frame 推断为
+  `00 04 01 0d 00 00`；由于 0x409ed0 会覆盖 byte1，实际影响 envelope 的是 cmd 与
+  payload。
+- 受保护 dry-run 中被拦截的密文（seed `0xde9324`）：
+  `625de84a737e5b27327a095a35a4f36a7fc58d08`，自研 `encrypt3` 可逐字节复现。
+- **尚未对打印机发送该 cm d**；`eeprom-read` 后仍 `D=020.7`。在主人明确确认、完成
+  物理废墨处理与可恢复备份前，不实现/不发布此写入，也不把该候选当作清零成功。

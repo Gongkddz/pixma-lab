@@ -322,3 +322,11 @@ GET 0x86 60 次为空（JSON SHA-256 `bcca9f2f…a68a`）。可见即使补上�
   `000401100000` 后 query `00020115`，再 GET 0x86 收 32 个 20B 块。
 - 官方 EEPROM Information 与自研 `eeprom-read` 读数一致：`D=020.7`，`DF=00003`，
   `MP280 V1.050`；至此只读 EEPROM 链路闭环。写入/清零仍未实现。
+
+## Clear Ink Counter 候选（2026-12-26 dry-run）
+
+- 在 `DeviceIoControl` 拦截保护下点击 Clear Ink Counter Set，捕获工具意图：
+  handshake → selector 0x10 → **cmd 0x0D**（envelope 解密），其余一律拦截。
+- cmd 0x0D block：indexes [3,4]，special offset 5=0x01，payload 0000；受拦截密文可由
+  `encrypt3` 精确重放。写后 GET0x86 响应内容与真实生效尚未验证；P10 dry-run 后
+  D 仍 20.7。该帧仅为候选，不可直接发布为清零功能。
