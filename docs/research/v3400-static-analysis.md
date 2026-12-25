@@ -270,3 +270,17 @@
 - 后续真机试验：按 type2 直接 functor2 send，用零填充 app frame（selector `10 077c`、
   query `15`）生成候选；SET 成功但 0x86 仍全空。说明“type2 + 零填充 20B 明文”的
   具体构造不对；type2 的 20B 输入必须继续从 0x409ba0 的缓冲初始化还原，不能继续猜。
+
+### 缓冲/置换方向进一步核对（仍为负结果）
+
+- `0x409ba0` 汇编确认：20B 缓冲先用 5 个 dword 清零，再经 `0x431fc0(buffer, frame, len)`
+  普通 memcpy 写入 frame；随后 `0x409ed0(type, buffer)`。当 type!=3 时 0x409ed0 不做
+  EncDBMdl 改写，所以 type2 明文正是“frame + 零填充 20B”。
+- `0x40b4f0` 的 send 使用 `0x40b0c0` 生成的 index 表（它是 `0x40b290` 各置换的逆），
+  但循环是 `out[S[i]]=in[i]^ks[S[i]]`；代数上等价于公开代码里用原 `0x40b290` 表做
+  `out[i]=in[R[i]]^ks`。**因此此前用 R 表做 send=True 的公式是正确的，不能把逆表直接
+  套进 send=True 的 out[i] 写法**；后一尝试为反向错误，已排除。
+- type2 的 20B 零填充明文（R 表 send）和逆表变体在 P10 上都只得到 0x86 空；
+  type3 用时间播种 MSVC rand 动态 envelope 的变体也为空（JSON SHA-256 `e2f38042…c1fd`）。
+  目前能排除：固定/动态 envelope 随机源、index 表方向、单纯零填充 type2。
+  未排除：实际 method 是 2/3 哪个、query/app frame 选择、seed 或会话前置是否还有步骤。

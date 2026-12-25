@@ -219,6 +219,13 @@
   40 次仍全空。原始 JSON `vendor_85_type2_selector_query15_20261226T025505.json`，
   SHA-256 `be0f9ebddd6ea45296d7228c8f06b4e9507e937fd5976b4704df4c1496873218`。
   设备仍 `04A9:12FE service`，无 EEPROM 读写或清零。type2 的具体 20B 明文构造仍不对。
+- 进一步核对 0x409ba0：缓冲清零后确实由 `0x431fc0`（memcpy）写入 frame、其余保持 0；
+  type2 不经过 0x409ed0 改写。send 的 S 逆表 + `out[S[i]]=in[i]^...` 等价于原 R 表
+  send 公式，所以零填充 type2 的公式本身无误（先前逆表 out[i] 变体为错误尝试）。
+- type3 改用时间播种 MSVC rand 生成动态 envelope 再加密 selector077c+query15，SET 成功
+  但 GET 0x86 50 次均为 0；原始 JSON `vendor_85_type3_dynseed_…025842.json`，SHA-256
+  `e2f380420218f0f9e28f78e7b18397dd6de76eedbc659c98346351884a90c1fd`。
+  设备仍 `04A9:12FE service`；未读 EEPROM、未清零、未执行已知写入。
 
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
