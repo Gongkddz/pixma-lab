@@ -212,6 +212,13 @@
   `0b1bf53be9923ba9d1b3836842a64fbd5bbcf625ccd940e2157f56be1d63943e`；
   实验后设备仍 `04A9:12FE service`、GET 0x8a 仍返回原 20 字节。说明 query 0x15 在
   MP280 的 type3 假设下未生效，下一步应转查 EncDBMdl 返回的 method=2 路径。
+- 尝试 type2 假设：将 selector `00 04 01 10 07 7c + 14×00` 与 query
+  `00 02 01 15 + 16×00` 两个 20B 块直接做 functor2 send（seed `0x00c77ea4`），
+  得到 payload `aac4fdcaa5dbe0c4c8a8a5dd8aa6ecaf53c188e7` 与
+  `aac4f8caa5dbe7c4c8a8a5dd8aa6eca953c1889b`；在 P10 上 SET 均成功，GET 0x86
+  40 次仍全空。原始 JSON `vendor_85_type2_selector_query15_20261226T025505.json`，
+  SHA-256 `be0f9ebddd6ea45296d7228c8f06b4e9507e937fd5976b4704df4c1496873218`。
+  设备仍 `04A9:12FE service`，无 EEPROM 读写或清零。type2 的具体 20B 明文构造仍不对。
 
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
