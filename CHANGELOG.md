@@ -22,6 +22,12 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
   `MFG:Canon;MDL:Device;DES:Canon Device;VER:1.050;STA:10;HRI:CHN;PDR:7;...`.
 - No vendor set/get, EEPROM read or counter write has been sent.
 
+### Self-update verified
+
+- Live `alpha.5 → alpha.6` self-update from GitHub completed in ~2 s; new exe hash
+  matches the official alpha.6 asset, `.bak` is the old alpha.5 exe, log shows PID,
+  and the updated exe successfully ran `probe` against the live service-mode printer.
+
 ## [0.1.0-alpha.5] — 2026-12-26
 
 ### Added

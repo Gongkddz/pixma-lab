@@ -125,7 +125,24 @@
   - 二次 `update check --json`：`current=latest=0.1.0-alpha.5`、`has_update=false`。
 - 更新后的 exe 运行 `watch --polls 1 --interval 0 --json` 成功输出普通模式快照。
 
-当前最新可用预览：`v0.1.0-alpha.5`。尚无任何维修模式按键、EEPROM 读取或写入。
+## alpha.5 → alpha.6 + UNIT-B 维修模式只读首测
+
+**结果：通过。** 本次同时完成发布链验收与第一项真机维修模式只读通信。
+
+- 本地 Ruff 与 48 项 pytest 通过；实机 `probe` 在维修模式 `04A9:12FE` 上发送标准
+  `IOCTL_USBPRINT_GET_1284_ID`，返回 167 字节（`a7 a7` 前缀 + ASCII 字段）；
+  原始 JSON 证据哈希 `42501a4900ded036ee2df4be420cb3e7f2e4ee5cd51a3baa1ee1b661e0415281`。
+- 维修模式重枚举：用户按 5 次 Stop/Reset 组合键后，`watch` 记录 `01:17:16` 普通模式
+  3 节点移除、`01:18:05` 单一 `12FE` 加入；Windows 接入提示音；电源灯亮、警告灯间歇闪 4 下。
+- Release 工作流 51822136754 成功；`v0.1.0-alpha.6` 资产 zip SHA-256：
+  `a061f87f6f3aeb6e5034197e0f962dfbca3e2f632b8ce286a66f9105ad02c1b4`（与校验和一致），
+  包内 exe SHA-256：`48ace9f7578c9b87bf7d3c6bb46c650c689b269ac72b344b742c67437be2f3fd`。
+- 用上一轮更新后的 `alpha.5` exe 从 GitHub 自更新到 `alpha.6`：约 2 秒完成；更新后
+  exe 哈希与官方包一致；`.bak` 哈希为原 `alpha.5`（`1a7397c6…0587`）；日志记录
+  `helper started for pid 27412`、`updated to 0.1.0-alpha.6`；二次检查 `has_update=false`。
+- 更新后的 `alpha.6` exe 对仍在维修模式的 UNIT-B 成功执行 `probe`，返回同一 1284 标识。
+
+当前最新可用预览：`v0.1.0-alpha.6`。**尚未读取 EEPROM，未发送 vendor set/get 或任何写入。**
 
 ### 发布 / 工作流记录
 
@@ -136,12 +153,14 @@
 | `v0.1.0-alpha.3` | 51818155365 | 成功（修复辅助脚本，发布 alpha.4 后验收） |
 | `v0.1.0-alpha.4` | 51818359190 | 成功（完成 alpha.3 → alpha.4 真机自更新验收） |
 | `v0.1.0-alpha.5` | 51820027935 | 成功（新增只读 watch；完成 alpha.4 → alpha.5 自更新验收） |
+| `v0.1.0-alpha.6` | 51822136754 | 成功（新增 probe；完成 alpha.5 → alpha.6 自更新与真机维修模式只读验收） |
 
 alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用于自更新；
-请使用 alpha.3 或更新版本（当前为 alpha.5）。
+请使用 alpha.3 或更新版本（当前为 alpha.6）。
 
 ## 未验证 / 明确不做
 
-- 未让任何打印机进入维修模式；未读取 EEPROM；未发送任何打印机写入命令。
+- 已让 UNIT-B（P10）进入维修模式并完成标准 IEEE-1284 只读请求；未读取 EEPROM；
+  未发送任何 vendor set/get 或写入命令；未执行清零、清洁等会改变状态的操作。
 - 未在 Linux 实机上验证 sysfs 枚举（仅有单元测试与 Ubuntu CI 的基础检查）。
 - 未实现废墨清零、喷头清洁、EEPROM 备份等后续功能。
