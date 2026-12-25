@@ -165,3 +165,22 @@
   `IOCTL_USBPRINT_GET_1284_ID`。
 - 不可把第三方 exe 的执行结果当事实；任何后续真机试验仍走机型白名单、只读优先、
   EEPROM 备份与回读证据流程。
+
+## 公开先例：MegaTank/G6020 同族协议（2026-12-26 检索）
+
+- 作者 Jess Sullivan 的逆向记录：
+  - <https://www.transscendsurvival.org/blog/clearing-canon-5b00-lock-native-key-free-megatank-reset>
+  - <https://github.com/Jesssullivan/canon-megatank-reset/blob/main/docs/research/canon-service-mode-field-guide.md>
+  - 代码仓库 <https://github.com/Jesssullivan/canon-megatank-reset>（zlib License；仅作私有参考研究，不把其数据/代码直接当本项目自有实现）。
+- 该 G6020 记录确认同族骨架：`0x81` 明文会话初始化 → `0x82` 设备关键字 → `0x85` 的
+  `85 00 00 || 20B 密文` → `0x86` 通常为空（不能以空回复判失败）；`0x8c` 随会话变化。
+- 其公开资料指出 functor2 使用 5 组 20B index 置换、7 组 20B code 数组、3 组 shift 程序；
+  这正是本项目从 MP280 v3400 反汇编得到的 `0x40b290`（5 套20B置换）、`0x40ae00`
+  （7 套20B常量数组）、`0x40b460`（4字节shift表）。`0x40b6a0` 的循环形态与 functor2
+  的 recv 方向一致；`0x40b4f0` 很可能是 send 方向。
+- **关键差异：公开 G6020 表与 MP280 的实际表不同。** 本项目已从 MP280 二进制独立抽取
+  5 套 index、7 套 code；离线用 `0x40b6a0` 形态与绑定关键字 `a4 7e c7 00` 解
+  P10 的 0x8a 20B 响应，未得到可读文本/小计数，说明 0x8a 不走该读编码或其内容不透明。
+- **安全红线：** G6020 资料中的 reset operands（如 `10 07 7c`、`0d 00 00` 等）只适用于
+  其验证机型，绝不能照搬到 MP288/MP280。MP280 的功能命令、envelope function-block、
+  seed/绑钥细节仍需从 v3400 自身恢复。
