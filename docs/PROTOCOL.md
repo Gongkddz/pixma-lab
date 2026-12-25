@@ -25,6 +25,7 @@
 | Vendor GET `0x8a 00 00` | 3 次一致返回 20 字节且 `ok=true`；`0x8a` 为只读方向 | E1 | IOCTL `0x22003c`，输入仅 3 字节头、无 SET；响应 `e790a7848ba005c17e2d4f56fcf49cd4b357b4e9`；私有原始 JSON SHA-256 `b4fc473b…7a33`；尚未知响应含义 |
 | Vendor GET 其他命令 | `0x82/0x8c` 返回 Win32 31，`0x86` 成功但 0 字节 | E1 | 同 IOCTL、仅 GET 头 `cmd 00 00`；未试任何 SET；私有 JSON 在 `captures/private/experiments/` |
 | Vendor 握手 `SET 0x81` → `GET 0x82` | 工具静态调用的顺序在 P10 上成功：SET `81 00 00 03` ok；随后 GET `82 00 00` 返回 3 字节 `338ef7` | E1 | 仅这一次通信模式 SET（payload 03，非 EEPROM/计数器写入）；私有 JSON SHA-256 `fad05cda…8f16`；`0x8a` 仍返回原 20 字节；之后未继续发 SET |
+| 握手模式保持 | 重新打开设备、不再发 SET，GET `82 00 00` 仍返回同一 `338ef7` | E1 | 说明握手状态在维修模式会话内保持；后续 GET-only `0x86` 空、`0x8c` error31、`0x8a` 仍为原 20 字节；JSON SHA-256 `e6bad477…e7ab` |
 | 业务加密层 | 已识别 `EncCommService` / `EncCommModeInPTT` / `EncDB*` | ER | 尚未还原命令映射、会话密钥/校验；仅发过一次通信模式 SET 0x81，尚未发业务层/EEPROM SET 或写入 |
 | EEPROM information 打印 | 手册有，但需 Service Tool；非面板菜单直接按键 | E0 | 未执行；D 值仍未取得 |
 | Service Mode 功能集合 | 打印/EEPROM 保存/深度清洁/计数器清除/面板检查/校正/高风险初始化等 | E0 | 见 `HARDWARE.md` 功能地图；具体命令与可用性未验证 |

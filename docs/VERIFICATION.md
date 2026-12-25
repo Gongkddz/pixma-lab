@@ -177,6 +177,16 @@
 - 实验后设备仍 `04A9:12FE service`，`GET 0x8a` 仍返回同一 20 字节；之后停止，未发
   0x85/0x86 等其他 SET，未读 EEPROM、未清零。
 
+### 握手模式保持与后续 GET-only 探测（02:35:56）
+
+- 重新打开设备后**不发送 SET**直接 `GET 0x82`：仍成功返回同一 `33 8e f7`，说明通信模式
+  在维修模式会话内保持，不需要每次重新发送 0x81。
+- 同一会话随后仅发 GET：`0x86` 成功但 0 字节；`0x8c` 失败 Win32 error 31；
+  `0x8a` 仍返回原来的 20 字节。没有新的可读业务数据。
+- 原始证据：`captures/private/experiments/vendor_handshake_followups_20261226T023556.json`，
+  SHA-256 `e6bad47733e4be7f0cfc4e00ba4cfa986b85cacfc1c785bd943060a94deec7ab`。
+- 实验后设备仍 `04A9:12FE service`；未发 0x85、未发其它 SET、未读 EEPROM/未写入。
+
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
 - 新增 `vendor-read`：固定只发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`，不暴露任意命令参数，
