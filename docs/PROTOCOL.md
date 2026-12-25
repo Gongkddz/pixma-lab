@@ -169,3 +169,8 @@ absorber 值/第一字节语义尚未验证。产品只开放 Clear Main；Targe
 
 选 Platen 点 Clear Set → 官方 `Error 002`，日志无 vendor SET/GET；MP280 v3400
 本地能力表只接受 Main，未发送任何帧。此项不是协议失败，不实现/不写入 Platen。
+
+### Wetting Liquid Counter（dry-run，本地拒绝）
+
+Other 页 Wetting Liquid Counter → Set（Counter Value 0）在健康 MP280 上弹
+`Error 002`，日志无 vendor SET/GET；本地能力表拒绝，不实现该字段写入。

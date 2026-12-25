@@ -433,6 +433,10 @@ SC(TTL=00340 PC=00063 COPY=00277)
 官方工具的本地机型能力拒绝，不是通信失败。MP280 可能不支持这两个功能
 `[不支持]`。
 
+补充结果：**Wetting Liquid Counter → Set（Counter Value 0）** 在健康 MP280 上
+同样弹 `Error 002`，Frida 日志零 vendor SET/GET 帧 → 本地不支持
+`[不支持-已捕获]`；Platen absorber 同样被本地拒绝（§9 Main）。
+
 ### Auto 标签页
 
 表格列出：Test Print、EEPROM Print、Copy、ADF Copy、LAN、WLAN、Card Board、

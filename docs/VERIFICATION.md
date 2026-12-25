@@ -482,3 +482,13 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   `captures/private/experiments/official_platen_clear_error002_20261226.jsonl`。
 - 结论：MP280/v3400 的 Clear Ink Counter 只确认支持 Absorber=Main；Platen 在本地被
   拒绝。其它 Absorber 选项未逐个点击，不能声称全部逐一验证。
+
+## 2026-12-26 — Wetting Liquid Counter dry-run：官方本地 Error 002
+
+- 健康机基线 D=0.0、DF=01000。过滤 dry-run 官方工具在 Other 页
+  `Wetting Liquid Counter → Set（Counter Value 0，automationId 1035）` → 弹
+  `Error! (error code : 002)`；Frida 日志仍只有 HOOK_READY（192 行），零个 vendor
+  SET/GET 帧（本地能力表拒绝）。
+- 关闭工具后自研只读：D=0.0、DF=01000 未变（`state/after-wetting-error002.json`）；
+  gitignored 日志 `captures/private/experiments/official_wetting_liquid_error002_20261226.jsonl`。
+- 结论：Wetting Liquid Counter 对 MP280/v3400 不支持；无需/不应尝试写入。

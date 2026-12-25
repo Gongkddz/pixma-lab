@@ -6,6 +6,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 ## [Unreleased]
 
 ### Documentation
+- Recorded dry-run negative result: Wetting Liquid Counter Set on MP280 returns
+  official Error 002 locally (zero vendor frames).
 - Recorded dry-run negative result: Clear Ink Counter with Absorber=Platen on
   MP280 returns official Error 002 locally (zero vendor frames); only Main was
   exercised successfully.
