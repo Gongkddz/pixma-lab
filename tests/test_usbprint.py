@@ -7,11 +7,11 @@ from pixma_lab.windows_usbprint import parse_ieee1284_id, parse_usbprint_path
 
 def test_parse_service_mode_interface_path() -> None:
     parsed = parse_usbprint_path(
-        r"\\?\usb#vid_04a9&pid_12fe#a160bc#{28d78fad-5a12-11d1-ae5b-0000f803a8c2}"
+        r"\\?\usb#vid_04a9&pid_12fe#0123abcd#{28d78fad-5a12-11d1-ae5b-0000f803a8c2}"
     )
     assert parsed is not None
     assert parsed.vid_pid == "04A9:12FE"
-    assert parsed.instance_suffix.lower() == "a160bc"
+    assert parsed.instance_suffix.lower() == "0123abcd"
     assert parsed.is_mp288_service_mode is True
     assert parsed.is_mp288_normal_mode is False
 
@@ -30,7 +30,7 @@ def test_parse_ieee1284_response_with_observed_prefix() -> None:
     text = (
         "MFG:Canon;CMD:BJL,BJRaster3,BSCCe,IVEC,IVECPLI;SOJ:TXT01;MDL:Device;"
         "CLS:PRINTER;DES:Canon Device;VER:1.050;STA:10;FSI:00;HRI:CHN;"
-        "MSI:DAT,E1,HASF;PDR:7;PSE:LFNP66272;"
+        "MSI:DAT,E1,HASF;PDR:7;PSE:DEMO1234;"
     )
     raw = b"\xa7\xa7" + text.encode("ascii")
     parsed = parse_ieee1284_id(raw)

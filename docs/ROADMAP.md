@@ -29,7 +29,8 @@
 
 - [x] 只读监视工具 `pixma-lab watch --jsonl` 已实现并验证本机普通模式快照。
 - [x] 在 `watch` 运行期间由用户按键，采集第一次维修模式重枚举窗口：`1746` 三节点 → 单一 `12FE`。
-- [~] 记录两台机器身份：UNIT-B（P10）已确认并实测；UNIT-A 正常机尚未接入。
+- [x] 记录两台机器身份：UNIT-B（P10）与 UNIT-A（正常机）均已确认并完成维修模式实测；
+  两台机在维修模式同为 `12FE`，用私有 `eeprom-read` 区分，不公开序列号。
 - [x] 在 UNIT-B 上执行维修模式按键序列，记录 LED、Windows 接入音与 USB 重枚举结果。
 - [~] 记录维修模式身份：PID `12FE`、单一 `07/01/02` 接口、绑定 `usbprint.sys`、无需管理员打开；
   端点未单独枚举。
@@ -37,7 +38,8 @@
 - [x] 取得 EEPROM information：官方 Service Tool v3400 的 `EEPROM Save` 与自研
   `pixma-lab eeprom-read` 均在 P10 读出 `MP280 V1.050 / D=020.7 / DF=00003`。
 - [x] 形成第一份证据索引：`captures/README.md` 登记 IEEE-1284 只读证据（原始文件本地私有）。
-- [ ] 在 UNIT-A 正常机复现按键、重枚举与标准只读 `probe`，确认跨机一致性。
+- [~] UNIT-A 正常机已复现维修模式枚举、只读 `eeprom-read` 与受控清零读回；
+  标准只读 `probe` 1284 请求尚未在 UNIT-A 单独记录。
 
 **退出条件：** 能靠只读枚举与照片/日志可靠判断“现在处于维修模式”，且知道两台
 机器各自至少一项只读输出。
@@ -55,8 +57,8 @@
   已解密 32 个 EEPROM 块并与官方窗口对照。
 - [x] 实现 Windows 原生服务通道：`mp280_protocol.py` + `eeprom-read`（只读）真机成功。
 - [x] `pixma-lab probe`：识别维修模式并发送标准 IEEE-1284 只读标识；UNIT-B 实测成功。
-- [~] 只读 EEPROM 已由 `pixma-lab eeprom-read` 提供（含 `D_percent=20.7`）；
-  尚未做 `status` 聚合命令与正常机复现。
+- [x] 只读 EEPROM 已由 `pixma-lab eeprom-read` 提供（P10 与 UNIT-A 正常机均成功；
+  UNIT-A 清零后的尾部无 NUL 边界也已修复）；尚未做 `status` 聚合命令。
 
 **退出条件：** 至少两种只读值能在两台机器上重复且与官方/已知正确读数一致。
 
@@ -78,9 +80,11 @@
 
 按优先级评估，每项先只读后写入，并独立记入协议账本：
 
-- [ ] 读取打印页数、错误历史、固件/型号/地区信息。
+- [~] 型号/地区/固件/序列/服务/打印时间与 EEPROM 整表已读；打印页数/错误历史的
+  字段含义仅部分掌握（见 HANDBOOK §8 字段词典）。
 - [ ] 打印/诊断：Test Print、EEPROM Print、Nozzle Check、Integration Print、Auto Cleaning、CD-R/LF-Eject/Left Margin 图。
-- [ ] 保存：Save EEPROM information to computer（优先做只读备份/恢复研究）。
+- [x] 保存：Save EEPROM information to computer 已由 `eeprom-read --json` 与
+  `clear-counter` 自动备份实现（只读/备份）；**恢复写入尚未实现**。
 - [ ] 喷头清洁：Deep Cleaning（消耗墨水；明确确认后）。
 - [ ] 面板自检（Panel Check）与扫描相关只读参数。
 - [ ] 校正：CD-R、LF/EJECT、Auto LF/EJ、Left Margin（仅在证据与安全流程充分时）。

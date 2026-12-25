@@ -12,6 +12,12 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
   envelope and cipher, EEPROM reading and clearing protocol, EEPROM field
   dictionary, official Service Tool capability matrix, Frida capture/dry-run
   methods, pitfalls and a two-minute handoff checklist for future agents.
+- Refresh project conventions for the alpha.9 state: `AGENTS.md` now has a
+  reading order, dual-printer identity rule, write-safety gates, current
+  directory map and documentation sync matrix; `docs/ARCHITECTURE.md`,
+  `docs/HARDWARE.md`, `docs/ROADMAP.md` and `docs/PROTOCOL.md` no longer claim
+  writes are unimplemented or UNIT-A is missing. Sanitise real device serial
+  numbers / instance suffixes from public docs and test fixtures.
 
 ## [0.1.0-alpha.9] — 2026-12-26
 

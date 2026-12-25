@@ -297,7 +297,7 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   WinINet/WinHTTP/WS2 导入；所有捕获文件保存在 gitignored 的私有目录。
 - 点击 `EEPROM Save`（Operation 组）只读取；`EEPROM` 按钮是打印报告（出现
   Paper Source 后已 Cancel），未执行打印。官方 `EEPROM Information` 窗口显示：
-  `MP280 SN=LFNP66272 CHN V1.050 ST=2016/08/26-19:00 LPT=2024/06/19-01:29`，
+  `MP280 SN=<serial redacted> CHN V1.050 ST=2016/08/26-19:00 LPT=2024/06/19-01:29`，
   `D=020.7`，`DF=00003`，`ER0..ER9`，`PC`，`TPAGE`，`CH_BK=146`，
   `CH_CL=084`，`IL`，`P_ON`，`IF(USB2=1)`，`ASF PAGE`，`EDGE`，`L`，`4x6+KG`，
   `INK_OFF`，`SC`。完整文本/截图/JSONL 在
@@ -312,7 +312,7 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 
 - `python -m pixma_lab eeprom-read --json` 于 04:22 左右在 P10 上返回 `ok=true`、
   `block_count=32`、seed `0x004799f1`；解出与官方窗口一致的完整 EEPROM 文本。
-  字段解析：`model=MP280`, `serial=LFNP66272`, `region=CHN`, `firmware=1.050`,
+  字段解析：`model=MP280`, `serial=<redacted>`, `region=CHN`, `firmware=1.050`,
   `D_percent=20.7`, `DF=00003`, `CH_BK=146`, `CH_CL=084`, `EDGE=01706`,
   `L=00000`, `4x6+KG=01275`, `PC=M=011 R=007 T=188 D=024 C=145 I=062`,
   `TPAGE=TTL=24687 COPY=03657`, `SC=TTL=04430 PC=01141 COPY=03289`。

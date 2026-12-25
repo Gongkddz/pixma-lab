@@ -26,7 +26,9 @@
 > **新来的开发者、研究者或下一位 agent：请先读 [HANDBOOK.md](HANDBOOK.md)。**
 > 它是本项目的 MP288 服务模式工具书：已验证的 USBPRINT/Type3/EEPROM/清零协议、
 > EEPROM 字段词典、官方 Service Tool 功能矩阵、Frida 实验方法、走过的弯路与最佳实践、
-> 明确列出的未知问题。README 讲产品怎么用，HANDBOOK 讲事实、方法与边界。
+> 明确列出的未知问题。**参与开发或让 agent 接手前，再读 [AGENTS.md](AGENTS.md)**
+> 的安全不变量、目录地图与文档同步矩阵。README 讲产品怎么用，HANDBOOK 讲事实、
+> 方法与本项目的边界。
 
 ## 这是什么
 

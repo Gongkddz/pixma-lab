@@ -7,12 +7,13 @@
 
 | 编号 | 用户描述 | 当前连接 | 已知故障/模式 | 允许的试验 |
 |---|---|---|---|---|
-| UNIT-A | 正常工作机 | 当前未连接（待测） | 可正常打印 | 只读基线、只读抓包；写入需另行显式同意 |
-| UNIT-B | P10 故障机 | **当前在线：维修模式 `04A9:12FE`** | `P10`：VH monitor error / B200，打印头电压异常；USB 可进维修模式 | 已授权进行只读探测（当前阶段）；写入仍未开始 |
+| UNIT-A | 正常健康机 | 由主人按测试需要接入（普通 `1746` / 维修 `12FE`） | 可正常打印/复印；已授权做受控清零验证，测试后须保持可用 | 只读基线、已完成的受控清零验证；每次用后断电重启回普通模式 |
+| UNIT-B | P10 故障机 | 由主人按测试需要接入（维修 `12FE`） | `P10`：VH monitor error / B200，打印头电压异常；USB 可进维修模式 | 已授权测试；Clear 被官方 error 009 拒绝，不要重复盲写 |
 
 > 说明：2026-12-26 首次只读枚举到 **一台** Canon MP280 series，普通模式
 > `VID_04A9 PID_1746`。用户随后确认并操作的是 UNIT-B（P10 故障机）；保持 USB 连接的
-> 情况下按维修模式组合键，该设备重枚举为 `04A9:12FE`。UNIT-A 正常机尚未接入。
+> 情况下按维修模式组合键，该设备重枚举为 `04A9:12FE`。**两台机器在维修模式下都枚举为
+> 04A9:12FE**，接入了哪台必须先用只读 `eeprom-read`/询问主人确认，不能凭 PID 猜。
 
 ### 普通模式只读枚举基线（2026-12-26，E1）
 
@@ -41,7 +42,7 @@
 - USB：`VID_04A9 PID_12FE REV_0005`，BusReportedDeviceDesc `Device`，友好名 `Canon Device`，
   位于根集线器 Port 2；PnP Class `USB`，绑定 `usbprint.sys`（驱动 10.0.26100.9818），
   接口类 `07/01/02`（printer class），单一接口。无独立 MI 编号。
-- 设备接口路径：`\\?\usb#vid_04a9&pid_12fe#a160bc#{28d78fad-5a12-11d1-ae5b-0000f803a8c2}`；
+- 设备接口路径（Instance 已脱敏）：`\\?\usb#vid_04a9&pid_12fe#<instance-redacted>#{28d78fad-5a12-11d1-ae5b-0000f803a8c2}`；
   系统同时生成 `USBPRINT\CANONDEVICE\...USB002` 通用打印机设备；`WIN32_Printer` 队列尚未自动绑定。
 - 无需管理员权限即可用 `CreateFile` + `DeviceIoControl` 打开该接口。
 - **标准只读请求成功：** `IOCTL_USBPRINT_GET_1284_ID`（0x220034）返回 167 字节：
@@ -55,8 +56,19 @@
 - 证据：`captures/private/20261226-mp288-service-probe.json`（不入库），
   SHA-256 `42501a4900ded036ee2df4be420cb3e7f2e4ee5cd51a3baa1ee1b661e0415281`。
   复现命令（必须在维修模式）：`pixma-lab probe --json`。
-- 注意：`12FE` 与开源 G 系列指南的维修模式 PID 相同，但端口/会话/加密仍以 MP288 实测为准；
-  当前只发送了标准只读 1284 请求，未发送任何 vendor set/get。
+- 注意：`12FE` 与开源 G 系列指南的维修模式 PID 相同，但端口/会话/加密仍以 MP288 实测为准。
+  本次早期基线只发送了标准只读 1284 请求；随后已验证 vendor GET/Type3 读取与受控
+  Clear Main，详见 [HANDBOOK.md](../HANDBOOK.md) 与 [VERIFICATION.md](VERIFICATION.md)。
+
+### UNIT-A 正常机清零验证（2026-12-26，E1）
+
+- 正常机（维修模式）写前只读基线：`D=53.1%`、`DF=00000`、32 块 EEPROM。
+- 自研单次固定 `cmd 0x0D, payload 0000` 写入后解密响应状态字节 `00`；立即只读：
+  **`D=0.0%`、`DF=01000`**，完整文本 diff 只有这两行变化。
+- 主人断电重启后 USB 回普通模式 `04A9:1746`，使用复印功能实际复印一页成功；
+  再进维修模式只读：`D=0.2%`、`DF=00499`、`LPT=2026/12/26-04:46`，`TPAGE/SC/PC`
+  随复印正常递增，复位持久化。
+- 正常机序列号与原始 JSON 只保存在 gitignored 私有证据；公开 HARDWARE 不登记。
 
 ## MP288 错误码分流（来自维修手册）
 
@@ -70,7 +82,7 @@
 参考：MP280/MP287/MP288、MP495/MP497/MP498 Service Reference Manual，
 公开镜像 <https://manuals.plus/m/8b5d32d8278237abd7d95e8caf6fd8b3e7aaa66dd9bf97d9afc54081fae675c0>。
 
-## 维修模式（公开资料，待本机确认）
+## 维修模式（已本机实测）
 
 MP288 常见进入方式：关机 → 按住 Stop/Reset → 按电源键并保持 → 绿灯亮后松开
 Stop/Reset → 保持电源再按 Stop/Reset 5 次 → 松开两键。进入后可能重新枚举 USB。
@@ -84,13 +96,18 @@ EEPROM，但会改变打印机状态并可能影响打印队列。**
 - 某些老款 Pixma（如 MP140–MP970）可纯按键复位废墨计数器，但该清单不含
   MP280/MP287/MP288；MP288 手册写的是通过 Service Tool 设置。
 
-### Service Mode 功能地图（来自维修手册，E0；本机未执行）
+### Service Mode 功能地图（手册原始 E0 + 2026-12-26 真机进展）
 
 手册 2-1 节列出 Service Tool/Service Mode 可做的功能，说明官方工具远不止清零。
 以下是**功能面与安全分类**，不代表每项都走同一条 USB 命令或已在本项目验证：
 
 手册的“Service mode operation procedures”写明使用连接电脑上的 Service Tool；
 MP288 不是老款 Pixma 那种通过面板按键次数选 EEPROM 打印的机型。不要盲按。
+
+> 更新：早期这张表只是手册分类。现在 EEPROM Save（只读）已在正常机与 P10 上验证；
+> Clear Ink Counter Main 已在健康正常机验证成功、P10 因 B200 返回 error 009；
+> Ink Sensor / Head Temp Sensor 在 P10 上为 error 002 且无 vendor 帧。其余功能仍未验证。
+> 最新证据/状态请以 [HANDBOOK.md](../HANDBOOK.md) §9 功能矩阵为准。
 
 | 类别 | 手册列出的功能 | 本项目策略 |
 |---|---|---|
