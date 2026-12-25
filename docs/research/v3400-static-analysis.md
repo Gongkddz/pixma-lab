@@ -184,3 +184,28 @@
 - **安全红线：** G6020 资料中的 reset operands（如 `10 07 7c`、`0d 00 00` 等）只适用于
   其验证机型，绝不能照搬到 MP288/MP280。MP280 的功能命令、envelope function-block、
   seed/绑钥细节仍需从 v3400 自身恢复。
+
+### EncDBCmd = functor3 function-block 表（已确认结构）
+
+`EncDBCmd` 的 43 条 16 字节记录不是普通命令表，而是 functor3 的 **function-block**：
+每条记录按 `id`（= app_frame[3] 命令 code）查表，字段为：
+
+- `rec+4`：u32 指针，指向 `index_count` 个“载荷散列偏移字节”数组；
+- `rec+8`：`index_count`；
+- `rec+9`：`special` 写入偏移（相对 envelope 的 +4 之后）；
+- `rec+10`：`special` 写入值；
+- 其余字节暂未用（可能为其他 envelope 参数/校验）。
+
+静态核对的两个关键块与公开 G6020 表的形状一致：
+
+| code | MP280 index_count | index 字节（ptr） | special |
+|---|---:|---|---|
+| `0x10` | 2 | `09 05` | offset `01` := `0xDD` |
+| `0x26` | 0 | — | offset `01` := `0x19` |
+
+高层 `0x402050` 发出的两个 app frame 正对应它们：
+`00 04 01 10 g959 g958`（6B selector，code 0x10；G6020 用 payload `07 7c`）和
+`00 02 01 26`（4B query，code 0x26）。这强烈说明 0x402050 是“selector → query”的
+状态刷新流程，但 `g959/g958` 当前值/语义未确认，仍不向真机发送 0x85。
+下一步：按公开先例的 functor2 send 方向实现编码器，用我们自己的 index/code/shift 表
+和绑定关键字验证；再确认 0x402050 的默认参数后才能构造第一条 0x85。
