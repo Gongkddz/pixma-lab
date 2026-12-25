@@ -524,6 +524,7 @@ def _write_update_helper(
     version: str,
 ) -> None:
     lines = [
+        "param([int]$OldPid)",
         "$ErrorActionPreference = 'Stop'",
         f"$log = {_ps_quote(log_path)}",
         "function Write-Log([string]$m) {",

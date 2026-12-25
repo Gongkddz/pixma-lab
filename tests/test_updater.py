@@ -252,8 +252,10 @@ def test_install_stages_executable_and_helper(
     plan = install_update(_info(), target_executable=target)
     assert plan.staged_new.read_bytes() == b"new-exe-contents"
     assert target.read_bytes() == b"old-exe"
-    assert plan.helper_script.read_text(encoding="utf-8-sig").count("Move-Item") >= 2
-    assert "updated to 0.1.0-alpha.2" in plan.helper_script.read_text(encoding="utf-8-sig")
+    helper_text = plan.helper_script.read_text(encoding="utf-8-sig")
+    assert helper_text.startswith("param([int]$OldPid)")
+    assert helper_text.count("Move-Item") >= 2
+    assert "updated to 0.1.0-alpha.2" in helper_text
     assert seen["argv"][0] == "powershell.exe"
     assert "-OldPid" in seen["argv"]
     assert plan.helper_pid == 4321

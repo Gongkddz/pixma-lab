@@ -5,6 +5,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] — 2026-12-26
+
+### Fixed
+
+- The generated PowerShell self-update helper now declares `param([int]$OldPid)`.
+  Live acceptance of alpha.2 showed the helper received an empty PID and exited
+  before swapping; a local helper test now verifies the old exe is moved to `.bak`
+  and the staged `.new` becomes the new exe. The full GitHub round-trip is verified
+  by alpha.3 → alpha.4.
+
 ## [0.1.0-alpha.2] — 2026-12-26
 
 ### Fixed
@@ -15,10 +25,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 - GitHub Actions updated to `actions/checkout@v7` and `actions/setup-python@v7`
   (the Dependabot-tested versions), removing the Node 20 deprecation warning.
 
-### Changed
+### Known issue
 
-- First real end-to-end self-update acceptance (alpha.1 → alpha.2 via GitHub)
-  is performed on the maintainer's Windows machine.
+- In the first real GitHub self-update attempt from alpha.1 to alpha.2, download
+  and checksum verification succeeded, but the generated PowerShell helper lacked
+  the `param` declaration and did not swap the executable. Fixed in alpha.3.
 
 ## [0.1.0-alpha.1] — 2026-12-26
 
