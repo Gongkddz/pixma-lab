@@ -5,6 +5,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Research
+
+- Quarantined and statically analyzed a third-party Canon Service Tool v3400 archive
+  (never executed, not redistributed): PE/RTTI inspection identified the usbprint
+  vendor transport framing, observed wire command bytes, a trivial "MIS" XOR helper and
+  the `EncComm*` / `EncDB*` layers. Notes: `docs/research/v3400-static-analysis.md`.
+- No printer command from this analysis has been sent yet.
+
 ## [0.1.0-alpha.6] — 2026-12-26
 
 ### Added

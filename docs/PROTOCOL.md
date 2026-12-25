@@ -6,6 +6,7 @@
 ## 证据等级
 
 - **E0 公开资料**：手册或他人公开结果，尚未在本项目机器复现。
+- **ER 静态逆向**：对已知可用工具做离线 PE/反汇编得到的证据；未执行工具、未验证到设备。
 - **E1 本机只读观察**：枚举/描述符/面板信息，不修改状态。
 - **E2 本机抓包**：有原始文件与 SHA-256 的记录。
 - **E3 真机读写验证**：重启后可重复读回，且有备份/回滚。
@@ -21,7 +22,8 @@
 | 维修工具进入的按键序列 | 5 次 Stop/Reset 成功 | E1 | 01:17:16 移除 1746 三节点 → 01:18:05 出现 12FE；UNIT-A 待复现 |
 | 维修模式驱动/访问 | 绑定 `usbprint.sys`；无需管理员可打开设备接口 | E1 | `CreateFile` + DeviceIoControl 只读成功 |
 | 标准 IEEE-1284 标识 | 167 字节响应，2 字节前缀 `a7a7` + ASCII；MFG Canon / MDL Device / DES Canon Device / VER 1.050 / STA 10 / HRI CHN / PDR 7 | E1 | `IOCTL_USBPRINT_GET_1284_ID (0x220034)` 标准只读；证据 SHA-256 `42501a49…5281` |
-| Vendor 会话/命令 | 未验证 | — | 未发送任何 vendor set/get；需要已知可用工具对照或更多证据 |
+| Vendor 会话/命令 | 部分静态线索，未验证 | ER | 3 字节头 `[cmd,wValue hi,lo]`；IOCTL GET `0x22003c` / SET `0x220038`；见 `docs/research/v3400-static-analysis.md` |
+| 业务加密层 | 已识别 `EncCommService` / `EncCommModeInPTT` / `EncDB*` | ER | 尚未还原命令映射、会话密钥/校验；未发送任何 vendor set/get |
 | EEPROM information 打印 | 手册有，但需 Service Tool；非面板菜单直接按键 | E0 | 未执行；D 值仍未取得 |
 | Service Mode 功能集合 | 打印/EEPROM 保存/深度清洁/计数器清除/面板检查/校正/高风险初始化等 | E0 | 见 `HARDWARE.md` 功能地图；具体命令与可用性未验证 |
 | 废墨 D 值/PS 值位置与编码 | 未知 | — | G 系列协议求解方法可借鉴，寄存器地址不可照搬 |

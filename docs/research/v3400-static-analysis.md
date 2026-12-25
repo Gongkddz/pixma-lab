@@ -1,0 +1,71 @@
+# Service Tool v3400 static analysis (quarantined)
+
+> 研究记录，**未执行、未向打印机发送任何新命令**。第三方工具只保存在被 git 忽略的
+> `captures/private/third-party/` 中，不提交源码树、不分发。日期：2026-12-26。
+
+## 获取与隔离
+
+- 线索：easyfixs 博客的 “Download Canon Service Tool v.3400” 页面 → Google Drive 文件。
+- 外层 RAR SHA-256：`1239dcd703328ccb734fec7f3a5109a9e306851e56f292200023ed10573aa46f`
+  （含 `Password.jpg` 与内层加密 RAR；外层可用官方 7-Zip 列出）。
+- 内层 exe（`Service tool v3400.exe`，444,416 字节）SHA-256：
+  `ddbf23a7e87ed1041d316353ebc8738877b0e9fd5ce40ec3f7c942be0b9d94c4`。
+- 同包 `st3400`（11,462,201 字节）不是代码：它是 24605×24363 RGB PNG 背景图，
+  SHA-256 `847070fa816e791e8d3d687b59408ae2f250458ddc207116204f2fdfdbf9c8d0`，无附加数据。
+- 包内 `Password.jpg` 宣称工具可能被杀毒软件报为恶意，并建议关闭杀毒/断网运行。
+  **未照做，也不在本机执行**。只使用静态工具（pefile、capstone、radare2 + r2ghidra）。
+
+## PE 静态画像
+
+- 32 位 MSVC（linker 9.0），约 2012 年时间戳；无数字签名、无 overlay、无高熵加壳区段。
+- 导入：`SETUPAPI`（设备接口枚举）、`KERNEL32`（`CreateFileA`, `DeviceIoControl`,
+  `ReadFile/WriteFile`, `GlobalAlloc`, 事件/overlap）、`WINSPOOL`、`ADVAPI32`，
+  以及 MFC/GDI/OLE 控件。没有 Winsock/WinINet 导入。
+- UTF-16 界面字符串确认功能：EEPROM Information、Test Print、Nozzle Check、Auto/Deep
+  Cleaning、EEPROM Save、Clear Ink Counter、Ink Absorber Counter、Wetting Liquid Counter、
+  CD-R/LF-EJECT/Left Margin Correction、Panel Check 等，对应本项目手册功能地图。
+- RTTI 类名：`EncComm`、`EncCommModeInPTT`、`EncCommService`、`EncDBCmd`、`EncDBFnc`、
+  `EncDBMdl`、`CSecurityToolApp/Dlg`。说明业务层不是裸发命令，而是经过会话/加密封装。
+
+## 底层 transport（已从机器码还原的轮廓）
+
+`EncComm` 设备连接类真实 vtable 为 `0x44d6d8`（实例池由构造 `0x40d520` 等管理）。
+公开方法是加锁包装器：Open `0x40f1e0`、Close `0x40f210`、Read `0x40f240`、Write
+`0x40f280`、Ioctl `0x40f2c0`、Vendor `0x40f300`，分别分派到实际函数
+`0x40f350`/`0x40ef70`/`0x40efe0`/`0x40f0e0`/`0x40ced0`/`0x40cfe0`。
+
+- Open：`CreateFileA` 打开设备路径（来自 SetupAPI 枚举）并创建 4 个事件；异步读写用
+  OVERLAPPED + `WaitForSingleObject` + `GetOverlappedResult`。
+- Ioctl：`DeviceIoControl` code `0x16000c`（异步读类请求）。
+- **Vendor transact（`0x40cfe0`）**：请求头为 3 字节：
+  `[cmd, high(wValue), low(wValue)]`；写请求在头后附 payload。
+  - 读方向用 `IOCTL_USBPRINT_VENDOR_GET_COMMAND = 0x22003c`，仅有 3 字节头；
+  - 写方向用 `IOCTL_USBPRINT_VENDOR_SET_COMMAND = 0x220038`，头后接明文 payload；
+  - `0x40c450` 是业务层门面，`0x40c330(index, cmd, wValue, is_get, buf, len, &ret, timeout)`。
+- **已看到的 cmd 值**（语义未全部还原，**不要直接发送**）：
+  - `0x81`：SET 1 字节，随后重复 GET `0x82` 最多 64 字节（Open 后的握手/探测，重试 2 次）；
+  - `0x8a`：GET 64 字节；
+  - `0x8b`：SET 20 字节；`0x8c`：GET 20 字节（成对请求/应答，业务命令常见）；
+  - `0x85`/`0x86`：GET 20 字节；另有 `0x8a` 等。均由业务方法通过 `0x40c330` 调用。
+- 观察到的数据混淆：`0x40aaf0` 把 3 字节输入与 `4d 49 53`（"MIS"）逐字节 XOR 后写到输出。
+  这说明部分响应/握手是轻量混淆；其他层是否另有加密尚待恢复。
+
+## 业务层与命令数据库（下一步）
+
+- `EncCommService` 全局对象由访问器 `0x409860` 返回；`EncCommModeInPTT` 由 `0x409280`。
+  vtable `0x44d244` 有额外方法：`0x409ba0`、`0x409d50`、`0x40a260`、`0x409ed0`、
+  `0x409b30`、`0x40a000`、`0x40a150` 等；含 `0x8b/0x8c` 加密封装的方法 `0x4093b0` 在
+  `EncCommModeInPTT`（vtable `0x44d1f4`）中。
+- `EncDBCmd`（vtable `0x44d59c`）是 16 字节记录的查表器：记录键为命令/功能 ID，含若干
+  字节/字字段与指针；`EncDBFnc` 与 `EncDBMdl` 分别管理功能/型号记录。数据来源与解密
+  尚未定位（构造函数只接收外部指针+数量）。
+- 需要继续：反编译 `EncCommService` 的功能方法（`0x409ba0` 等）与 UI 调用链
+  （`0x402050`、`0x402710`、`0x407000` 等），找出 EEPROM Save/Ink Absorber Counter
+  对应的功能 ID 及 20 字节封包；同时恢复会话密钥/校验。
+
+## 当前限制
+
+- 以上全部是静态分析，**未验证任何来自该工具的请求**；本项目的 `probe` 仍只发标准
+  `IOCTL_USBPRINT_GET_1284_ID`。
+- 不可把第三方 exe 的执行结果当事实；任何后续真机试验仍走机型白名单、只读优先、
+  EEPROM 备份与回读证据流程。
