@@ -138,6 +138,42 @@ def test_parse_eeprom_fields_from_synthetic_text() -> None:
     assert parse_eeprom_fields(text.replace("\r\n", "\n\r"))["DF"] == "00003"
 
 
+def test_parse_extended_eeprom_fields_from_synthetic_text() -> None:
+    text = (
+        "MP280     SN=DEMO1234 CHN V1.050 ST=2019/03/22-14:53 LPT=2026/12/26-04:46\n\r"
+        "D=010.0\n\rDF=00009\n\r"
+        "ER(ER0=1688 ER1=1000 ER2=5100 ER3=1000 ER4=5100\n\r"
+        "   ER5=1401 ER6=1300 ER7=5100 ER8=1688 ER9=1300)\n\r"
+        "PC(M=010 R=012 T=128 D=002 C=051 I=007)\n\r"
+        "TPAGE(TTL=06277 COPY=00266)\n\r"
+        "CH_NEW_BK=(STD=00000 MINI=00001)\n\rCH_NEW_CL=(STD=00001 MINI=00001)\n\r"
+        "CH_BK=036\n\rCH_CL=056\n\rIL(BK=6 Y=6 M=6 C=6)\n\r"
+        "P_ON(S=00450)\n\rA_REG=0\n\rM_REG=0\n\rIF(USB2=1)\n\r"
+        "ASF PAGE(All=06277 PP=04281 Photo1=01893 Photo2=00000 Photo3=00086\n\r"
+        "         Matto=00000 PC=00000 EV=00000)\n\r"
+        "EDGE=01470\n\rL=00000\n\r4x6+KG=00101\n\r"
+        "INK_OFF(BK=1 CL=1)\n\rSC(TTL=00340 PC=00063 COPY=00277)\n\r\n\r\n\r"
+    )
+    fields = parse_eeprom_fields(text)
+    assert fields["D_percent"] == 10.0
+    assert fields["DF"] == "00009"
+    assert fields["ER0"] == "1688" and fields["ER9"] == "1300"
+    assert fields["CH_NEW_BK_STD"] == "00000"
+    assert fields["CH_NEW_BK_MINI"] == "00001"
+    assert fields["CH_NEW_CL_STD"] == "00001"
+    assert fields["CH_NEW_CL_MINI"] == "00001"
+    assert fields["IL_BK"] == fields["IL_Y"] == fields["IL_M"] == fields["IL_C"] == "6"
+    assert fields["P_ON"] == "S=00450"
+    assert fields["IF_USB2"] == "1"
+    assert fields["ASF_All"] == "06277"
+    assert fields["ASF_PP"] == "04281"
+    assert fields["ASF_Photo1"] == "01893"
+    assert fields["ASF_Matto"] == "00000"
+    assert fields["ASF_EV"] == "00000"
+    assert fields["INK_OFF_BK"] == "1"
+    assert fields["INK_OFF_CL"] == "1"
+
+
 def test_eeprom_snapshot_serializes_without_claiming_a_write() -> None:
     snapshot = Mp280Eeprom(
         keyword=b"\x4b\xc9\x53",

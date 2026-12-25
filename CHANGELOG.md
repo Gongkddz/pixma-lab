@@ -37,6 +37,33 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
   zero-write `Ink Absorber Counter` 50% dry-run finding (`cmd 0x0D`, payload
   `00 05`; mapping not yet proven).
 
+## [0.1.0-alpha.10] — 2026-12-26
+
+### Added
+
+- Expanded `eeprom-read --json` field parsing: now returns `ER0..ER9`,
+  `CH_NEW_BK_STD/MINI`, `CH_NEW_CL_STD/MINI`, `IL_BK/Y/M/C`, `P_ON`,
+  `IF_USB2`, all `ASF_*` counters, and `INK_OFF_BK/CL` in addition to the
+  headline/page/counter fields. Verified live on the healthy MP280
+  (48 fields parsed, D=0.0%/DF=01000 at read time).
+- Test for the extended synthetic EEPROM report; suite now 63 tests.
+
+### Documentation / research
+
+- HANDBOOK §7.4/§8 records the verified `cmd 0x0D` target-value encoding
+  (`payload 00 01/02/05` → D 10/20/50%), the strong DF relation
+  `floor(100/D%)-1` for D>0, the 0.1%-precision restoration limit, the
+  backup-scope boundary, and the one-copy EEPROM field-delta fingerprint.
+- Negative dry-run results recorded: Clear Ink Counter Absorber=Platen and
+  Wetting Liquid Counter Set return official local Error 002 with zero vendor
+  frames on MP280.
+
+### Not changed
+
+- No new write CLI command: only verified `clear-counter` remains exposed.
+  `cmd 0x0D` target-value writes were validated by a private test script;
+  the healthy printer is left at D=0.0%/DF=01000 after Clear Main restore.
+
 ## [0.1.0-alpha.9] — 2026-12-26
 
 ### Added

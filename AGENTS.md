@@ -29,7 +29,7 @@
 承担两件事：**可运行的工具**（当前 Windows 便携 CLI，未来现代化 GUI）与
 **公开的研究工具书**（让后来者不用从零猜）。仓库：<https://github.com/Gongkddz/pixma-lab>
 
-当前预览：`v0.1.0-alpha.9`（2026-12-26）。
+当前预览：`v0.1.0-alpha.10`（2026-12-26）。
 
 **已真机验证并实现：**
 
@@ -188,7 +188,7 @@ uv run pytest
 uv run pixma-lab doctor
 ```
 
-当前基线：Ruff 通过、62 项 pytest（含真实捕获向量与 envelope 测试）；不需要连接
+当前基线：Ruff 通过、63 项 pytest（含真实捕获向量与 envelope 测试）；不需要连接
 打印机或 GitHub 网络。若本机已有 `.venv`，也可用 `.venv/Scripts/python.exe -m pytest`。
 仅构建：`uv run python scripts/build_release.py`，发布前确认
 `release/pixma-lab-windows-x64.zip` 的 SHA-256 与 `release/SHA256SUMS.txt` 一致。

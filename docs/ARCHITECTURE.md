@@ -1,6 +1,6 @@
 # Architecture
 
-> 最后更新：2026-12-26，对应预览 `v0.1.0-alpha.9`。  
+> 最后更新：2026-12-26，对应预览 `v0.1.0-alpha.10`。  
 > 先读 [HANDBOOK.md](../HANDBOOK.md) 了解已验证协议、实验方法与未解问题。
 
 ## 1. 当前交付形态
@@ -23,7 +23,7 @@ src/pixma_lab/
   updater.py          GitHub Releases 查询、SemVer、校验下载、延迟自替换
 ```
 
-## 2. 当前已实现命令（v0.1.0-alpha.9）
+## 2. 当前已实现命令（v0.1.0-alpha.10）
 
 ### 只读
 

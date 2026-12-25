@@ -55,7 +55,7 @@ _ENVELOPE_BLOCKS: dict[int, tuple[tuple[int, ...], int, int]] = {
     0x0D: ((3, 4), 5, 0x01),
 }
 
-_FIELD_KEYS = ("DF", "CH_BK", "CH_CL", "P_ON", "A_REG", "M_REG", "EDGE", "L", "4x6+KG")
+_FIELD_KEYS = ("DF", "CH_BK", "CH_CL", "A_REG", "M_REG", "EDGE", "L", "4x6+KG")
 
 
 def derive_session_seed(keyword: bytes) -> int:
@@ -190,6 +190,33 @@ def parse_eeprom_fields(text: str) -> dict[str, Any]:
     sc_match = re.search(r"(?m)^SC\(([^\r\n]+)\)", text)
     if sc_match:
         fields["SC"] = sc_match.group(1).strip()
+    p_on = re.search(r"(?m)^P_ON\(([^\r\n]+)\)", text)
+    if p_on:
+        fields["P_ON"] = p_on.group(1).strip()
+    er = re.search(r"ER\(([^)]*)\)", text, re.DOTALL)
+    if er:
+        for number, value in re.findall(r"ER(\d+)=([0-9A-Fa-f]+)", er.group(1)):
+            fields[f"ER{number}"] = value
+    for prefix in ("BK", "CL"):
+        ch = re.search(rf"(?m)^CH_NEW_{prefix}=\(STD=(\d+) MINI=(\d+)\)", text)
+        if ch:
+            fields[f"CH_NEW_{prefix}_STD"] = ch.group(1)
+            fields[f"CH_NEW_{prefix}_MINI"] = ch.group(2)
+    il = re.search(r"(?m)^IL\(BK=(\d+) Y=(\d+) M=(\d+) C=(\d+)\)", text)
+    if il:
+        for key, value in zip(("IL_BK", "IL_Y", "IL_M", "IL_C"), il.groups(), strict=True):
+            fields[key] = value
+    usb2 = re.search(r"(?m)^IF\(USB2=(\d+)\)", text)
+    if usb2:
+        fields["IF_USB2"] = usb2.group(1)
+    asf = re.search(r"ASF PAGE\(([^)]*)\)", text, re.DOTALL)
+    if asf:
+        for key, value in re.findall(r"([A-Za-z][A-Za-z0-9]*)=(\d+)", asf.group(1)):
+            fields[f"ASF_{key}"] = value
+    ink_off = re.search(r"(?m)^INK_OFF\(BK=(\d+) CL=(\d+)\)", text)
+    if ink_off:
+        fields["INK_OFF_BK"] = ink_off.group(1)
+        fields["INK_OFF_CL"] = ink_off.group(2)
     return fields
 
 
