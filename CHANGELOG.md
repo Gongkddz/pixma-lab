@@ -10,7 +10,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
   `00 01` → D=10.0%/DF=00009, `00 05` → D=50.0%/DF=00001 (status 0, only D/DF
   changed); each was restored with Clear Main to D=0.0%/DF=01000. Exact 0.1%
   values such as the prior 0.2% cannot be restored through this 10-point UI
-  path; baseline is now D=0.0%/DF=01000.
+  path; baseline is now D=0.0%/DF=01000. Additional 20% test (payload 00 02)
+  gave D=20.0/DF=00004, confirming the strong DF relation
+  `floor(100/D%)-1` for D>0 (0.0 shows 1000) across five controlled samples.
 
 - Add [HANDBOOK.md](HANDBOOK.md): a single field guide / lab handbook for the
   MP280/MP288 service mode — verified USBPRINT transport, session seed, Type3
