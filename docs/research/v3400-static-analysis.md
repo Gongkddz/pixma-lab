@@ -97,6 +97,9 @@
 `0x82`/`0x8c` 返回 Win32 error 31。无任何 SET payload；详见 `docs/VERIFICATION.md` 与
 `captures/private/experiments/`。响应含义尚未确认。
 
+排除检验：该 20 字节不等于标准 1284 标识的 SHA-1（ASCII 为 `5744b91f…`，UTF-16LE 为
+`fc58d5c6…`），因此不是“标准 1284 ID 的简单哈希”；更可能是设备固件/校验字段。
+
 ### 核心方法补充（r2ghidra）
 
 - `0x4086f0(self, functionId, flag)` 从 `EncDBFnc`（全局对象 `0x462ac4`，访问器
