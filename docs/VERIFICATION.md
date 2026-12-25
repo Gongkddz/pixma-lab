@@ -172,6 +172,8 @@
   `33 8e f7`。这是通信模式初始化，不是 EEPROM/计数器写入。
 - 原始证据（gitignored）：`captures/private/experiments/vendor_handshake_81_82_20261226T023345.json`，
   SHA-256 `fad05cdadaadc0e0725fe8cfc4dedc966c12eee2111b26cb7f81115610338f16`。
+- 按工具自身 `0x40aaf0` 的 `"MIS"` XOR 规则，`33 8e f7` 解成字节 `a4 7e c7`（补零为
+  32 位 `0x00c77ea4`）；后续高层代码会把它作为会话参数填入 6 字节/4 字节控制块。
 - 实验后设备仍 `04A9:12FE service`，`GET 0x8a` 仍返回同一 20 字节；之后停止，未发
   0x85/0x86 等其他 SET，未读 EEPROM、未清零。
 
