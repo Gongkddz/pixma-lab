@@ -355,3 +355,24 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   `captures/private/experiments/official_clear_counter_dryrun_20261226.jsonl`，
   SHA-256 `57a1aab3…f976a`；重读 JSON `state/after-dryrun-read.json`。
 - **尚未执行 Clear 写命令**；这只是候选写帧证据，不是验证成功的写入。
+
+## 2026-12-26 — Clear Ink Counter 真实尝试：error 009，D 未改变
+
+- 写前备份：`state/before-clear-20261226.json`（D=20.7、DF=00003；私有副本
+  `captures/private/experiments/before-clear-20261226.json`，SHA-256
+  `8064f000…a8d2`）。
+- 按主人“P10 是测试机、按钮都可以按”的授权，先由自研脚本发送**一次**官方同款
+  `cmd 0x0D payload 0000`（selector 后）：
+  - 写帧密文 `6dd8d6fd239851978326c03a5ccf4b84a163e561` 成功发出并收到 20B 响应；
+  - 但写后立刻 `eeprom-read`：D 仍 20.7、DF 仍 00003，字段无差异（`state/after-clear-20261226.json`）。
+- 随后用**只记录不拦截**的官方 Service Tool v3400 再点：
+  1. `Clear Ink Counter → Set (1015)`：官方发送 `0x0D 0000`，随后弹窗
+     **`Error! (error code : 009)`**；
+  2. 关闭错误后点 `Ink Absorber Counter → Set (1032)`（Counter Value 0）：官方同样发送
+     `0x0D 0000`，再次 `Error! (error code : 009)`。
+  官网解释 error 009 = 打印机除废墨计数外还有其它故障（如打印头/墨盒）；P10 的
+  B200/P10 正符合，因此工具不能执行复位。
+- 最终 `after-official-clear` 只读：D 仍 20.7、DF 仍 00003；三次写尝试都未生效。
+  官方日志（gitignored）`captures/private/experiments/official_clear_attempt_log_20261226.jsonl`，
+  SHA-256 `7bb18ce8…145d7`。日志还显示第二次 Set 使用新会话 seed `0xde8424`，同样发出
+  `0x0D 0000`。**未在正常机/健康机上验证清零成功；不将本功能加入可发布版本。**
