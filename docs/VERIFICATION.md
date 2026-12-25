@@ -398,3 +398,15 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   改为接受 `\n\r\n\r\n\r` 文本结束标记；修复后读过并解析 D=0.2（本次 62 tests 通过）。
 - **结论：一次可读回的成功写入已证实；仅复位软件计数，不代替物理废墨垫维护。
   当前写后重启读回证据来自主人正常机，P10 因 B200/error 009 仍未验证成功写入。**
+
+### alpha.9 Release 资产与打包 exe 验收
+
+- GitHub Actions `Release v0.1.0-alpha.9` 成功（run `51846745142`，preview，
+  `isPrerelease=true`）：<https://github.com/Gongkddz/pixma-lab/releases/tag/v0.1.0-alpha.9>。
+- `pixma-lab-windows-x64.zip` SHA-256
+  `dbf043cb425088ad5ea5e869748180c271475c4d91b54d8854844614b6fb9154`，
+  与 `SHA256SUMS.txt`/asset digest 一致；解包 exe SHA-256
+  `c36c9ad645b65ce12a1f95d2dd30679c336ea3757696b75b6471fe6561ed2433`。
+- 打包 exe `version --json` = `0.1.0-alpha.9`；在正常机上以**默认干跑**运行
+  `clear-counter --json` 成功：`dry_run=true`、`written=false`、`D_percent_before=0.2`；
+  `update check --json` 报 `latest=0.1.0-alpha.9`、`has_update=false`。未对正常机再次写入。
