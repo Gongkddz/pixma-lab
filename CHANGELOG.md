@@ -18,6 +18,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
   `docs/HARDWARE.md`, `docs/ROADMAP.md` and `docs/PROTOCOL.md` no longer claim
   writes are unimplemented or UNIT-A is missing. Sanitise real device serial
   numbers / instance suffixes from public docs and test fixtures.
+- HANDBOOK §7.4 documents the current backup/restore boundary (EEPROM Information
+  report, not a raw full-register image; no general restore-write yet) and the
+  zero-write `Ink Absorber Counter` 50% dry-run finding (`cmd 0x0D`, payload
+  `00 05`; mapping not yet proven).
 
 ## [0.1.0-alpha.9] — 2026-12-26
 

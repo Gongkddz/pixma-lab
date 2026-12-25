@@ -300,6 +300,34 @@ ct bfe2cbd6ec346768e433373af2223c696ede1518
 .\pixma-lab.exe clear-counter --apply    # 写入前还要按提示输入 CLEAR
 ```
 
+### 7.4 备份范围与恢复边界（非常重要）
+
+**当前 `eeprom-read` / `clear-counter` 保存的备份是什么：**
+
+- `eeprom-read --json` 保存 `blocks_hex`（32 个 20B 加密数据块）、解密后的
+  `eeprom_text`（第一块去 6B 头后的 ASCII 报告，约 634 字节）与解析字段；
+  `clear-counter` 在写前自动落盘同一份完整 JSON。
+- 这是**官方 Service Tool 显示的 EEPROM Information 报告全量**，包含 D、DF、ER、
+  PC、TPAGE、CH_*、IL、P_ON、ASF、EDGE、L、4x6+KG、INK_OFF、SC 等；**它不是经验证的
+  原始 EEPROM/Flash 完整镜像，也不包含地址映射或未显示的内部字节。**
+- 当前**没有通用恢复/写回全部备份的命令**。已有 `clear-counter` 能把 Main 废墨计数
+  D 设为 0；尚未验证任意值的精确写回（见下）。
+
+**新近 dry-run 线索（尚未真实写入）：** 官方 `Ink Absorber Counter` 的
+`Counter Value(%)` 选 50 再点 Set，工具仍发送 `cmd 0x0D`，但 payload 为 `00 05`
+（Clear Main 为 `00 00`）。这提示 payload 可能编码「absorber 索引 + 目标计数器档位」，
+所以该字段可能是设置 D 值/恢复 D 的入口；但 UI 档位只有 0,10,…90，且 50→05 是
+`/10` 还是别的换算、是否允许小数精度、是否会改动其它位，都未验证。
+
+**因此当前工作规则：**
+
+1. 健康机上的实验优先**只读 + dry-run 拦截**；任何新的未知写入先不做。
+2. 仅对已经证明能读回/恢复的字段动真实写入（目前只有 Clear Main D→0）；
+   在精确恢复方法确认前，不把“有文本备份”当作“可以任意写任何寄存器”。
+3. 下一步若要验证 `Ink Absorber Counter` 目标值（例如设 50 后读回），需把它视为
+   有副作用的 D 字段实验：先确认回到已知状态的路径（Clear→0 已验证），并得到主人
+   对 D 可能无法恢复为精确小数值（如 0.2/53.1）的知情同意；实验后再用 Clear 归零。
+
 ## 八、EEPROM 字段词典（当前理解程度）
 
 完整文本示例（真实值已脱敏/省略序列号）：

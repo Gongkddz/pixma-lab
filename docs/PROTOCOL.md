@@ -132,3 +132,14 @@
 - 产品实现 `clear-counter`：白名单（EEPROM model=MP280）、默认 dry-run、`--apply` +
   终端输入 CLEAR 或显式 `--yes`、自动 EEPROM 备份、单次写入无重试、写后读回并记录结果。
   其它写入/配置命令仍未实现。
+
+## 候选（仅 dry-run）：Ink Absorber Counter 的目标值写
+
+- 真实 dry-run 捕获：Main `Ink Absorber Counter` 选 Counter Value=50 → Set 发送
+  `cmd 0x0D`、payload `00 05`（envelope `0012010d07ae9600050196d684608a802ea04afb`，
+  seed `0xa81c91`）；Clear Main 为 `cmd 0x0D` payload `00 00`。说明 cmd 0x0D 的
+  payload 可编码目标档位/值；但 `50→05` 的确切换算、边界（0..90 档每10？）、是否可
+  写小数、是否影响 DF 或其它内部位均未验证，**未真实发送**（写帧被拦截，D 保持0.2）。
+- 当前 `eeprom-read`/`clear-counter` 备份是 EEPROM Information **报告**的全量（32×20B
+  密文块 + 约634B文本），不是原始全量寄存器/Flash镜像；尚无通用恢复写入。
+  在精确恢复方法确认前，健康机只做只读/dry-run，未知字段不写。详见 HANDBOOK §7.4。

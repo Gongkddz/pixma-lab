@@ -410,3 +410,22 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 - 打包 exe `version --json` = `0.1.0-alpha.9`；在正常机上以**默认干跑**运行
   `clear-counter --json` 成功：`dry_run=true`、`written=false`、`D_percent_before=0.2`；
   `update check --json` 报 `latest=0.1.0-alpha.9`、`has_update=false`。未对正常机再次写入。
+
+## 2026-12-26 — Ink Absorber Counter 50% dry-run（零写入）：payload 发现
+
+- 健康正常机写前只读基线已另存 `captures/private/experiments/healthy-baseline-before-deep-tests-20261226.json`
+  （SHA-256 `f571e22e…5594`）：D=0.2、DF=00499。
+- 官方 Service Tool v3400 在受保护过滤 dry-run hook 下运行（只放行握手与解密后
+  cmd=0x10/0x15；其余 SET 改无效 ioctl）。在 Main 的 `Ink Absorber Counter` 组将
+  `Counter Value(%)` 选为 `50` 并点 Set（automationId 1032）：
+  - 工具发送握手 `81 000003` + selector `0x10` 读帧（均放行，收到真实 ack）；
+  - 尝试发出被拦截的 `SET 85 0000 + ct`：解密 envelope
+    `0012010d07ae9600050196d684608a802ea04afb`，**cmd `0x0D`，payload `00 05`**
+    （对比 Clear Main 的 payload `00 00`）；seed=`0xa81c91`，日志原始文件
+    `captures/private/experiments/official_ink_absorber_value50_dryrun_20261226.jsonl`，
+    SHA-256 `db9faa53…fc8d`。
+  - 写帧被拦截，工具后续空轮询；结束后自研只读确认 **D 仍 0.2、DF 仍 00499**，
+    `state/after-inkval-dryrun.json`。**未真实写入。**
+- 结论：官方第二个 Set 组使用同一 cmd `0x0D`，通过 payload 字节改变目标值；
+  `50 → 00 05` 的换算/是否支持小数目标值/其它副作用尚未验证，不能把当前备份当作
+  任意寄存器的可恢复备份。恢复范围与安全规则已写入 HANDBOOK §7.4。
