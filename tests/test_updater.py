@@ -257,3 +257,81 @@ def test_install_stages_executable_and_helper(
     assert seen["argv"][0] == "powershell.exe"
     assert "-OldPid" in seen["argv"]
     assert plan.helper_pid == 4321
+
+
+class _FakeResponse:
+    def __init__(self, data: bytes, declared_length: int | None = None) -> None:
+        self._data = data
+        length = len(data) if declared_length is None else declared_length
+        self.headers = {"Content-Length": str(length)}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self, size: int = -1) -> bytes:
+        if size < 0:
+            size = len(self._data)
+        chunk, self._data = self._data[:size], self._data[size:]
+        return chunk
+
+
+def test_download_file_retries_after_transport_eof(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls = {"n": 0}
+    payload = b"x" * 2000
+
+    def flaky(*_args, **_kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("SSL: UNEXPECTED_EOF_WHILE_READING")
+        return _FakeResponse(payload)
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(updater.time, "sleep", lambda _seconds: None)
+    target = tmp_path / "asset.zip"
+    digest = updater._download_file("https://example.invalid/asset.zip", target)
+    assert calls["n"] == 2
+    assert target.read_bytes() == payload
+    assert digest == hashlib.sha256(payload).hexdigest()
+    assert not target.with_name(target.name + ".part").exists()
+
+
+def test_download_file_retries_incomplete_body(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls = {"n": 0}
+    payload = b"complete-body"
+
+    def truncated_first(*_args, **_kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _FakeResponse(payload[:4], declared_length=len(payload))
+        return _FakeResponse(payload)
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", truncated_first)
+    monkeypatch.setattr(updater.time, "sleep", lambda _seconds: None)
+    target = tmp_path / "asset.zip"
+    digest = updater._download_file("https://example.invalid/asset.zip", target)
+    assert calls["n"] == 2
+    assert target.read_bytes() == payload
+    assert digest == hashlib.sha256(payload).hexdigest()
+
+
+def test_download_file_reports_retry_exhaustion(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls = {"n": 0}
+
+    def always_fail(*_args, **_kwargs):
+        calls["n"] += 1
+        raise OSError("network unavailable")
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", always_fail)
+    monkeypatch.setattr(updater.time, "sleep", lambda _seconds: None)
+    with pytest.raises(UpdateError, match="已重试 5 次"):
+        updater._download_file("https://example.invalid/asset.zip", tmp_path / "asset.zip")
+    assert calls["n"] == 5

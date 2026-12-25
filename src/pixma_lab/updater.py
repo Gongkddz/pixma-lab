@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -268,25 +269,35 @@ def select_release(
 
 
 def _request_json(url: str, timeout: int = 20) -> Any:
-    request = urllib.request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": f"PixmaLab-Updater/{__version__}",
-            "X-GitHub-Api-Version": "2022-11-28",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            raise UpdateError("GitHub 仓库或 Release 不存在（404）。") from exc
-        if exc.code in (403, 429):
-            raise UpdateError("GitHub API 限流或拒绝访问。请稍后再试，或前往 Releases 页面手动下载。") from exc
-        raise UpdateError(f"GitHub API 请求失败（HTTP {exc.code}）。") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise UpdateError(f"无法连接 GitHub：{exc}") from exc
+    attempts = 4
+    last_error: Exception | None = None
+    for attempt in range(attempts):
+        request = urllib.request.Request(
+            url,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "User-Agent": f"PixmaLab-Updater/{__version__}",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                raise UpdateError("GitHub 仓库或 Release 不存在（404）。") from exc
+            if exc.code in (403, 429):
+                raise UpdateError(
+                    "GitHub API 限流或拒绝访问。请稍后再试，或前往 Releases 页面手动下载。"
+                ) from exc
+            if not 500 <= exc.code < 600:
+                raise UpdateError(f"GitHub API 请求失败（HTTP {exc.code}）。") from exc
+            last_error = exc
+        except Exception as exc:
+            last_error = exc
+        if attempt + 1 < attempts:
+            time.sleep(min(2**attempt, 8))
+    raise UpdateError(f"无法连接 GitHub（已重试 {attempts} 次）：{last_error}") from last_error
 
 
 def fetch_releases(repo: str = DEFAULT_REPO, timeout: int = 20) -> list[Release]:
@@ -352,48 +363,70 @@ def _download_file(
 ) -> str:
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
-    request_headers = {"User-Agent": f"PixmaLab-Updater/{__version__}", "Accept": "application/octet-stream"}
-    if headers:
-        request_headers.update(headers)
-    digest = hashlib.sha256()
-    received = 0
-    try:
-        request = urllib.request.Request(url, headers=request_headers)
-        with urllib.request.urlopen(request, timeout=timeout) as response, partial.open("wb") as handle:
-            total = int(response.headers.get("Content-Length") or 0)
-            while True:
-                chunk = response.read(256 * 1024)
-                if not chunk:
-                    break
-                handle.write(chunk)
-                digest.update(chunk)
-                received += len(chunk)
-                if progress:
-                    progress(received, total)
-        partial.replace(target)
-    except Exception as exc:
-        partial.unlink(missing_ok=True)
-        if isinstance(exc, UpdateError):
-            raise
-        raise UpdateError(f"下载失败：{exc}") from exc
-    return digest.hexdigest()
+    attempts = 5
+    last_error: Exception | None = None
+    for attempt in range(attempts):
+        request_headers = {
+            "User-Agent": f"PixmaLab-Updater/{__version__}",
+            "Accept": "application/octet-stream",
+        }
+        if headers:
+            request_headers.update(headers)
+        digest = hashlib.sha256()
+        received = 0
+        try:
+            request = urllib.request.Request(url, headers=request_headers)
+            with urllib.request.urlopen(request, timeout=timeout) as response, partial.open("wb") as handle:
+                total = int(response.headers.get("Content-Length") or 0)
+                while True:
+                    chunk = response.read(256 * 1024)
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+                    digest.update(chunk)
+                    received += len(chunk)
+                    if progress:
+                        progress(received, total)
+                if total and received != total:
+                    raise OSError(f"下载不完整：收到 {received} 字节，预期 {total} 字节")
+            partial.replace(target)
+            return digest.hexdigest()
+        except Exception as exc:
+            partial.unlink(missing_ok=True)
+            last_error = exc
+            if attempt + 1 < attempts:
+                time.sleep(min(2**attempt, 8))
+    raise UpdateError(f"下载失败（已重试 {attempts} 次）：{last_error}") from last_error
 
 
 def _download_text(url: str, timeout: int = 20, max_bytes: int = 128 * 1024) -> str:
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": f"PixmaLab-Updater/{__version__}", "Accept": "application/octet-stream"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read(max_bytes + 1)
-    except urllib.error.HTTPError as exc:
-        raise UpdateError(f"下载校验文件失败（HTTP {exc.code}）。") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise UpdateError(f"下载校验文件失败：{exc}") from exc
-    if len(raw) > max_bytes:
-        raise UpdateError("校验文件异常地大，已拒绝。")
-    return raw.decode("utf-8-sig", errors="replace")
+    attempts = 4
+    last_error: Exception | None = None
+    for attempt in range(attempts):
+        request = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": f"PixmaLab-Updater/{__version__}",
+                "Accept": "application/octet-stream",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                raise UpdateError("校验文件异常地大，已拒绝。")
+            return raw.decode("utf-8-sig", errors="replace")
+        except urllib.error.HTTPError as exc:
+            if not 500 <= exc.code < 600:
+                raise UpdateError(f"下载校验文件失败（HTTP {exc.code}）。") from exc
+            last_error = exc
+        except UpdateError:
+            raise
+        except Exception as exc:
+            last_error = exc
+        if attempt + 1 < attempts:
+            time.sleep(min(2**attempt, 8))
+    raise UpdateError(f"下载校验文件失败（已重试 {attempts} 次）：{last_error}") from last_error
 
 
 def parse_checksums(text: str, filename: str) -> str | None:
