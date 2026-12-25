@@ -455,3 +455,17 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   对 D>0 全部满足 `DF = floor(1000 / raw_tenths) - 1 = floor(100 / D%) - 1`。
   DF 很可能是随 D 反比变化的量/由 D 派生，而非独立位域；物理含义和是否参与门限待证。
   总览见 HANDBOOK §7.4/§8。
+
+## 2026-12-26 — 一次复印的 EEPROM 字段指纹（离线 diff）
+
+对照 `normal-before-clear-20261226.json`（清零前）与 `normal-after-reboot-read-20261226.json`
+（清零+断电重启+实际复印一页后），全文本 diff（除 D/DF 外）确认：
+- `LPT` 更新为 `2026/12/26-04:46`（最后一页时间候选）；
+- `PC.C` 050→051（同 PC 其它分量不变）；
+- `TPAGE.TTL/COPY` 06276/00265→06277/00266；
+- `P_ON.S` 00449→00450；
+- `ASF PAGE.All/PP` 06276/04280→06277/04281（Photo/Matte/PC/EV 不变）；
+- `SC.TTL/COPY` 00339/00276→00340/00277（SC.PC 不变）；
+- ER/CH_*/IL/EDGE/L/4x6+KG/INK_OFF 等未变。
+这为这些字段的含义提供了对照方向；精确单位（是否每张+1、是否含双面等）尚未全部证明。
+已更新 HANDBOOK §8 字段词典。

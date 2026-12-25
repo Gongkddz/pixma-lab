@@ -6,6 +6,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 ## [Unreleased]
 
 ### Documentation
+- Field-dictionary update from a controlled one-page copy diff: TPAGE TTL/COPY,
+  SC TTL/COPY and ASF All/PP +1, PC.C +1, P_ON.S +1, LPT updated; ER/CH_*/IL unchanged.
 - Verified `cmd 0x0D` target-value writes on the healthy printer: payload
   `00 01` → D=10.0%/DF=00009, `00 05` → D=50.0%/DF=00001 (status 0, only D/DF
   changed); each was restored with Clear Main to D=0.0%/DF=01000. Exact 0.1%
