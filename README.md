@@ -17,9 +17,10 @@
 
 > [!WARNING]
 > **当前是研究预览版。** 最新预览版（以 [Releases](https://github.com/Gongkddz/pixma-lab/releases)
-> 为准）支持只读设备枚举、标准 1284 探测与 **只读 EEPROM 信息读取**（含废墨计数 D 值），
-> 以及指向本仓库的自更新；**还没有**实现废墨清零或任何 EEPROM 写入。请不要把它当作
-> 清零软件使用。`P10` 不是废墨满：MP288 的 `P10` 是打印头电压异常（B200），废墨满对应 `P07`。
+> 为准）支持只读设备枚举、标准 1284 探测、只读 EEPROM 信息读取（含废墨 D 值）、
+> **受控废墨计数器清零**（`clear-counter`：默认干跑，`--apply` + 确认，自动备份，单次写入后读回）
+> 与自更新。请先物理检查废墨垫/外接废墨瓶；P10 机的 `P10` 是打印头电压异常（B200），
+> 不是废墨满，硬件故障时官方与本项目清零都会被打印机拒绝。
 
 ## 这是什么
 
@@ -45,8 +46,9 @@
 | 从本仓库检查预览更新 | 已实现 | 查询 `Gongkddz/pixma-lab` 的 GitHub Releases；支持语义化版本与预发布通道 |
 | 校验下载与自定义目录下载 | 已实现 | 强制核对 `SHA256SUMS.txt`；默认缓存到本地数据目录 |
 | Windows 单文件自更新 | 实验性 | 校验后由辅助进程等待退出、替换 exe、保留 `.bak` |
-| 只读 EEPROM 信息 `eeprom-read` | 已实现（Windows） | MP288 维修模式 `04A9:12FE`；握手取会话 seed、固定 selector/query、Type3 解密 32 块；**不清零、不写入** |
-| 废墨计数器复位 / 其他写入 | 未实现 | 在证据、备份、回滚、真机读回全部满足前不会开放 |
+| 只读 EEPROM 信息 `eeprom-read` | 已实现（Windows） | MP288 维修模式 `04A9:12FE`；握手取会话 seed、固定 selector/query、Type3 解密 32 块；只读 |
+| 受控废墨计数器清零 `clear-counter` | 已实现（Windows） | MP280 白名单；默认 dry-run；`--apply` + 输入 `CLEAR`（或 `--yes`）；自动备份；固定 `cmd 0x0D` 单次写入、写后读回 |
+| 其他 EEPROM 写入 / 配置修改 | 未实现 | 在证据、备份、回滚、真机读回全部满足前不会开放 |
 
 完整阶段与退出条件见 [Roadmap](docs/ROADMAP.md)；协议当前已知与未知见
 [Protocol evidence ledger](docs/PROTOCOL.md)；每次发布与自更新的真实执行记录见
@@ -83,6 +85,18 @@ cd .\pixma-lab
 与 `0x86` 轮询；它没有清零、EEPROM 写入或任意命令参数路径。首次真机验证的 P10 读到
 32 个 20B 数据块，`MP280 / V1.050 / D=020.7 / DF=00003`，与官方 Service Tool v3400
 的 `EEPROM Information` 窗口逐字段一致。
+
+受控清零（默认只读预览；真写前请先做物理废墨处理并备份）：
+
+```powershell
+.\pixma-lab.exe clear-counter            # 只读预览并自动保存写前 EEPROM 备份
+.\pixma-lab.exe clear-counter --apply    # 写入前还需在终端输入 CLEAR 确认
+```
+
+`--apply` 最多发送一条固定的 Clear Ink Counter（Main）写命令，不重试，写后立即读回；
+`--yes` 仅用于自动化跳过输入确认，仍必须同时加 `--apply`。健康正常机实测 D 从
+`53.1%` 降到 `0.0%`，断电重启后仍为接近 0（0.2%，来自主人随后复印一张的正常耗墨）；
+P10 的 B200 故障机会被打印机拒绝（官方 error 009），这不是命令失败而是硬件故障拦截。
 
 ### 检查与安装更新
 

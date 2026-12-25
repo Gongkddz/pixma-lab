@@ -7,8 +7,10 @@
 
 ## Hardware safety model
 
-- **当前预览版没有实现任何打印机写入。** `devices` 只读枚举 USB 设备信息；
-  `update` 只从本仓库 GitHub Releases 下载并校验官方预览包。
+- **受控写入仅限 `clear-counter`。** 默认是只读 dry-run；必须显式 `--apply` 并在终端输入
+  `CLEAR`（或 `--yes` 用于自动化），才会发送一条固定的 Clear Ink Counter（Main）命令；
+  写入前自动保存 EEPROM 备份，单次写入、不重试、写后读回。`eeprom-read`/`devices`/
+  `update` 等其它命令仍只读；`update` 只从本仓库 GitHub Releases 下载并校验预览包。
 - 后续写入功能必须遵守 `AGENTS.md` 的“安全不变量”：机型白名单、只读证据、
   EEPROM 备份、单次写入预算、重启读回。
 - 复位废墨计数器并不清空废墨垫。若海绵已饱和，继续打印可能导致漏墨并腐蚀电路。

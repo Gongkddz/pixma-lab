@@ -376,3 +376,25 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   官方日志（gitignored）`captures/private/experiments/official_clear_attempt_log_20261226.jsonl`，
   SHA-256 `7bb18ce8…145d7`。日志还显示第二次 Set 使用新会话 seed `0xde8424`，同样发出
   `0x0D 0000`。**未在正常机/健康机上验证清零成功；不将本功能加入可发布版本。**
+
+## 2026-12-26 — 健康正常机：首次受控清零成功并重启读回
+
+- 主人接入其正常使用的 MP280（后文称 UNIT-A；为避免不必要标识，序列号只见于私有
+  gitignored JSON），并进入维修模式。写前只读基线（私有副本
+  `captures/private/experiments/normal-before-clear-20261226.json`，SHA-256
+  `896cf767…26d9`）：`D=53.1`、`DF=00000`，完整 32 块 EEPROM 备份已保存。
+- 自研单次写入 Clear Ink Counter Main（`cmd 0x0D payload 0000`，profile 生成自官方
+  捕获；无重试），解密响应状态字节 `00`（P10 故障机同命令为 `01`）。
+  原始 JSON `state/clear_write_20261226T044524.json`，SHA-256 `e257df2d…1f7d`。
+- 写后立即自研只读：**D `53.1` → `0.0`，DF `00000` → `01000`**；全文本 diff 只有
+  这两行变化（`state/normal-after-clear-20261226.json`，SHA-256 `9b40707a…c034`）。
+- 主人**断电重启**后用复印功能实际复印一页，打印机正常；USB 从维修模式 `04A9:12FE`
+  回到普通模式 `04A9:1746`（`state/normal-after-powercycle.json`，SHA-256
+  `5d045518…43e3`）。主人再次进入维修模式，自研只读确认持久化：`D=000.2`，
+  `DF=00499`，`LPT=2026/12/26-04:46`，`TPAGE`/`SC`/`PC` 随这次复印正常递增；
+  序列号/型号/固件/静态信息未变（`state/normal-after-reboot-read-20261226.json`，
+  SHA-256 `1ff3ab34…e695`）。**D 从 0.2 重新累积是实际使用耗墨，复位未反弹。**
+- 该轮读回还暴露并修复产品问题：清零后 EEPROM 尾部不再 NUL 填充，`eeprom-read`
+  改为接受 `\n\r\n\r\n\r` 文本结束标记；修复后读过并解析 D=0.2（本次 62 tests 通过）。
+- **结论：一次可读回的成功写入已证实；仅复位软件计数，不代替物理废墨垫维护。
+  当前写后重启读回证据来自主人正常机，P10 因 B200/error 009 仍未验证成功写入。**

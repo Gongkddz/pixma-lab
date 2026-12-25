@@ -38,7 +38,7 @@ def _channel_parent() -> argparse.ArgumentParser:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pixma-lab",
-        description="Pixma Lab - 佳能 PIXMA MP288 开源维修实验台（当前仅只读功能与自更新）",
+        description="Pixma Lab - 佳能 PIXMA MP288 开源维修实验台（只读诊断、受控废墨清零与自更新）",
     )
     parser.add_argument("--version", action="version", version=f"pixma-lab {__version__}")
     sub = parser.add_subparsers(dest="command")
@@ -72,6 +72,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="只读读取 MP280/MP288 EEPROM 信息（已验证 Type3；不清零、不写入）",
     )
     eeprom_read.add_argument("--json", action="store_true")
+
+    clear_counter = sub.add_parser(
+        "clear-counter",
+        help="受控清零 MP280 废墨计数器（默认只读预览；需 --apply 才写入）",
+    )
+    clear_counter.add_argument(
+        "--apply",
+        action="store_true",
+        help="真正写入（不加则只读预览；写入前自动保存 EEPROM 备份；只发一次固定 cmd 0x0D）",
+    )
+    clear_counter.add_argument(
+        "--yes",
+        action="store_true",
+        help="跳过终端输入 CLEAR 的二次确认（仍需要 --apply）",
+    )
+    clear_counter.add_argument("--json", action="store_true")
 
     update = sub.add_parser("update", help="检查/下载/安装本仓库 GitHub Releases 的预览版")
     update_sub = update.add_subparsers(dest="update_action", required=True)
@@ -392,6 +408,176 @@ def _cmd_eeprom_read(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_clear_counter(args: argparse.Namespace) -> int:
+    if sys.platform != "win32":
+        print("错误: 当前 clear-counter 仅支持 Windows usbprint。", file=sys.stderr)
+        return 1
+    if args.yes and not args.apply:
+        print("错误: --yes 必须与 --apply 一起使用；默认仍是从只读预览。", file=sys.stderr)
+        return 2
+    try:
+        from .mp280_protocol import clear_main_counter, read_mp280_eeprom
+        from .windows_usbprint import find_usbprint_interfaces
+
+        interfaces = find_usbprint_interfaces()
+    except OSError as exc:
+        print(f"错误: 枚举 usbprint 接口失败：{exc}", file=sys.stderr)
+        return 1
+    service = [item for item in interfaces if item.is_mp288_service_mode]
+    if not service:
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "reason": "service_mode_device_not_found",
+                    "usbprint_interfaces": [item.to_dict() for item in interfaces],
+                }
+            )
+        else:
+            print("未发现维修模式 usbprint 设备（04A9:12FE）；未发送任何请求。", file=sys.stderr)
+        return 1
+    interface = service[0]
+    try:
+        before = read_mp280_eeprom(interface.path)
+    except (OSError, ValueError, TimeoutError) as exc:
+        if args.json:
+            _print_json({"ok": False, "interface": interface.to_dict(), "error": f"before read: {exc}"})
+        else:
+            print(f"错误: 写前只读 EEPROM 失败，拒绝继续：{exc}", file=sys.stderr)
+        return 1
+    if str(before.fields.get("model", "")).upper() != "MP280":
+        payload = {
+            "ok": False,
+            "reason": "unsupported_model",
+            "model": before.fields.get("model"),
+            "note": "whitelist currently accepts only EEPROM model MP280 (MP288 family)",
+        }
+        if args.json:
+            _print_json(payload)
+        else:
+            print(f"错误: 机型白名单拒绝（{before.fields.get('model')!r}）；未写入。", file=sys.stderr)
+        return 1
+
+    from datetime import datetime
+
+    serial = str(before.fields.get("serial", "unknown"))
+    safe_serial = "".join(c for c in serial if c.isalnum() or c in "-_")[:32] or "unknown"
+    backup_dir = app_data_dir() / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    backup_path = backup_dir / f"eeprom-{safe_serial}-{stamp}.json"
+    backup_path.write_text(
+        json.dumps(before.to_dict(interface.to_dict()), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    before_d = before.fields.get("D_percent")
+
+    if not args.apply:
+        payload = {
+            "ok": True,
+            "dry_run": True,
+            "written": False,
+            "interface": interface.to_dict(),
+            "model": before.fields.get("model"),
+            "serial": serial,
+            "D_percent_before": before_d,
+            "DF_before": before.fields.get("DF"),
+            "backup_path": str(backup_path),
+            "planned_command": "fixed Clear Ink Counter Main envelope: cmd 0x0D payload 0000",
+            "note": "只读预览；加 --apply 才会写入，且还需输入 CLEAR 或 --yes",
+        }
+        if args.json:
+            _print_json(payload)
+        else:
+            print("干跑（未写入任何数据）")
+            print(f"设备: {interface.vid_pid} | {before.fields.get('model')} | SN {serial}")
+            print(f"当前废墨 D={before_d}% | DF={before.fields.get('DF')}")
+            print(f"写前 EEPROM 备份已保存: {backup_path}")
+            print("如确认清零，请重新运行并加 --apply（随后还需输入 CLEAR 确认）。")
+        return 0
+
+    if not args.yes:
+        if not sys.stdin.isatty():
+            print("错误: 非交互环境必须显式加 --yes 才能写入。", file=sys.stderr)
+            return 1
+        print(
+            f"即将向 {before.fields.get('model')} SN {serial} 发送一次 Clear Ink Counter 写命令。\n"
+            f"当前 D={before_d}%；备份: {backup_path}\n"
+            "此操作只复位软件计数器，不清理废墨垫。输入 CLEAR 继续：",
+            end="",
+            flush=True,
+        )
+        if input().strip() != "CLEAR":
+            print("已取消，未写入。")
+            return 2
+
+    try:
+        outcome = clear_main_counter(interface.path)
+    except (OSError, ValueError, TimeoutError) as exc:
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "written": "attempted_or_unknown",
+                    "interface": interface.to_dict(),
+                    "backup_path": str(backup_path),
+                    "error": str(exc),
+                }
+            )
+        else:
+            print(f"错误: 清零写入失败：{exc}；未重试。备份在 {backup_path}", file=sys.stderr)
+        return 1
+    try:
+        after = read_mp280_eeprom(interface.path)
+    except (OSError, ValueError, TimeoutError) as exc:
+        after = None
+        after_error = str(exc)
+    else:
+        after_error = None
+    after_d = after.fields.get("D_percent") if after is not None else None
+    success = (
+        outcome.status == 0
+        and isinstance(before_d, (int, float))
+        and isinstance(after_d, (int, float))
+        and after_d < before_d
+    )
+    result = {
+        "ok": success,
+        "dry_run": False,
+        "written": True,
+        "retries": 0,
+        "interface": interface.to_dict(),
+        "backup_path": str(backup_path),
+        "D_percent_before": before_d,
+        "D_percent_after": after_d,
+        "DF_before": before.fields.get("DF"),
+        "DF_after": after.fields.get("DF") if after is not None else None,
+        "clear_response_status": outcome.status,
+        "clear": outcome.to_dict(),
+        "after_read_error": after_error,
+        "note": "计数器复位只解除软件锁定，不代替清理/更换废墨垫；请断电重启后重新进维修模式读回确认。",
+    }
+    result_path = backup_path.with_name(backup_path.stem + ".result.json")
+    result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    result["result_path"] = str(result_path)
+    if args.json:
+        _print_json(result)
+    elif success:
+        print("清零完成（单次写入，无重试）")
+        print(f"设备: {before.fields.get('model')} SN {serial}")
+        print(f"废墨计数 D: {before_d}% → {after_d}% | DF: {before.fields.get('DF')} → {after.fields.get('DF')}")
+        print(f"写前备份: {backup_path}")
+        print(f"写后结果: {result_path}")
+        print("请断电重启，重新进维修模式后用 eeprom-read 再确认是否持久化。")
+    else:
+        print(
+            f"清零未确认成功：响应状态={outcome.status}，D {before_d}% → {after_d}%。"
+            "未重试；详见 " + str(result_path),
+            file=sys.stderr,
+        )
+    return 0 if success else 1
+
+
 def _human_update(info: UpdateInfo) -> None:
     print(f"当前版本: {info.current}")
     print(f"更新渠道: {'预览（含 prerelease）' if info.channel == 'preview' else '稳定版'}")
@@ -487,6 +673,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_vendor_read(args)
     if args.command == "eeprom-read":
         return _cmd_eeprom_read(args)
+    if args.command == "clear-counter":
+        return _cmd_clear_counter(args)
     if args.command == "update":
         return _cmd_update(args)
     return 2

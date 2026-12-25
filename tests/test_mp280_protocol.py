@@ -83,6 +83,14 @@ def test_envelope_only_accepts_the_fixed_read_commands() -> None:
         build_envelope(bytes.fromhex("000401100000"), bytes(15))
 
 
+def test_clear_main_envelope_and_cipher_match_captured_dry_run() -> None:
+    captured_env = bytes.fromhex("0012010de624ea00000159726d19f0c75bc8b546")
+    env = build_envelope(bytes.fromhex("0004010d0000"), captured_env[4:])
+    assert env == captured_env
+    assert env[7] == 0 and env[8] == 0 and env[9] == 0x01
+    assert encrypt3(env, 0x00DE9324).hex() == "625de84a737e5b27327a095a35a4f36a7fc58d08"
+
+
 def test_assemble_strips_first_block_header_and_trailing_nuls() -> None:
     first = bytes.fromhex("027401150000") + b"MP280 DEMO 123"
     second = b"D=001.5\r\nX=1\n" + b"\x00" * (20 - len(b"D=001.5\r\nX=1\n"))
@@ -90,6 +98,17 @@ def test_assemble_strips_first_block_header_and_trailing_nuls() -> None:
     text = assemble_eeprom_text([first, second])
     assert text == "MP280 DEMO 123D=001.5\r\nX=1\n"
     assert text.index("MP280") == 0
+
+
+def test_assemble_accepts_marker_without_nul_and_ignores_post_reset_garbage() -> None:
+    head = bytes.fromhex("027401150000") + b"MP280 DEMO 123"
+    data = b"D=000.2\n\rDF=00499\n\r\n\r\n\r"
+    raw = data + b"fhhhjjjmmm"
+    second = raw[:20].ljust(20, b"\x00")
+    third = raw[20:].ljust(20, b"\x00")
+    text = assemble_eeprom_text([head, second, third])
+    assert text.endswith("\n\r\n\r\n\r")
+    assert "fhhh" not in text
 
 
 def test_assemble_rejects_non_20_byte_block() -> None:

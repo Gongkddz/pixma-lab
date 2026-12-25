@@ -52,6 +52,7 @@ _CODES3: tuple[tuple[int, ...], ...] = (
 _ENVELOPE_BLOCKS: dict[int, tuple[tuple[int, ...], int, int]] = {
     0x10: ((9, 5), 1, 0xDD),
     0x15: ((), 3, 0x6D),
+    0x0D: ((3, 4), 5, 0x01),
 }
 
 _FIELD_KEYS = ("DF", "CH_BK", "CH_CL", "P_ON", "A_REG", "M_REG", "EDGE", "L", "4x6+KG")
@@ -117,7 +118,8 @@ def _msvc_rand16(now: float | None = None) -> bytes:
 def build_envelope(frame: bytes, random16: bytes | None = None) -> bytes:
     """Build the 20-byte type3 envelope for a fixed read selector/query frame.
 
-    Only commands 0x10 and 0x15 (the verified EEPROM-read pair) have a layout.
+    Only the verified read commands 0x10/0x15 and the Clear Ink Counter Main
+    command 0x0D have a layout; there is no arbitrary command parameter.
     """
     if len(frame) < 4:
         raise ValueError("frame must contain a command byte at offset 3")
@@ -149,7 +151,15 @@ def assemble_eeprom_text(blocks: Sequence[bytes]) -> str:
             parts.append(block[6:])
         else:
             parts.append(block)
-    raw = b"".join(parts).split(b"\x00", 1)[0]
+    raw = b"".join(parts)
+    end = len(raw)
+    nul = raw.find(b"\x00")
+    if nul != -1:
+        end = nul
+    marker = raw.find(b"\n\r\n\r\n\r")
+    if marker != -1:
+        end = min(end, marker + len(b"\n\r\n\r\n\r"))
+    raw = raw[:end]
     return raw.decode("ascii", errors="replace")
 
 
@@ -211,14 +221,34 @@ class Mp280Eeprom:
         return out
 
 
-def read_mp280_eeprom(path: str, *, timeout: float = 8.0, poll_interval: float = 0.01) -> Mp280Eeprom:
-    """Read MP280 EEPROM through Windows usbprint using only the fixed read frames.
+@dataclass(frozen=True)
+class ClearOutcome:
+    keyword: bytes
+    seed: int
+    selector_ack: bytes
+    request_env: bytes
+    request_cipher: bytes
+    response_cipher: bytes | None
+    response_env: bytes | None
+    status: int | None
 
-    Caller must pass a verified service-mode usbprint interface path.  No write
-    to printer storage, no counter reset and no configurable command is present.
-    """
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "keyword_hex": self.keyword.hex(),
+            "seed": f"0x{self.seed:08x}",
+            "selector_ack_hex": self.selector_ack.hex(),
+            "request_env_hex": self.request_env.hex(),
+            "request_cipher_hex": self.request_cipher.hex(),
+            "response_cipher_hex": self.response_cipher.hex() if self.response_cipher else None,
+            "response_env_hex": self.response_env.hex() if self.response_env else None,
+            "status": self.status,
+            "response_received": self.response_env is not None,
+        }
+
+
+def _kernel32():
     if sys.platform != "win32":
-        raise OSError("MP280 EEPROM read through usbprint is only available on Windows.")
+        raise OSError("Canon usbprint vendor commands are only available on Windows.")
     from ctypes import wintypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -245,6 +275,114 @@ def read_mp280_eeprom(path: str, *, timeout: float = 8.0, poll_interval: float =
     kernel32.DeviceIoControl.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
+    return kernel32
+
+
+def clear_main_counter(path: str, *, timeout: float = 5.0) -> ClearOutcome:
+    """Send exactly one verified Clear Ink Counter Main command (cmd 0x0D, payload 0000).
+
+    The caller must first read and back up EEPROM, verify an MP280-family
+    whitelist and obtain explicit owner confirmation. This function performs
+    exactly one write-shaped SET and never retries; it then waits briefly for
+    the single response. The response status byte is 0 on a healthy printer
+    (P10 with a B200 fault returned status 1 / official error 009).
+    """
+    if sys.platform != "win32":
+        raise OSError("MP280 Clear Ink Counter is only available on Windows usbprint.")
+    from ctypes import wintypes
+
+    kernel32 = _kernel32()
+    handle = kernel32.CreateFileW(
+        path,
+        GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ_WRITE,
+        None,
+        OPEN_EXISTING,
+        0,
+        None,
+    )
+    invalid = ctypes.c_void_p(-1).value
+    if handle in (None, 0, invalid):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        def ioctl(code: int, request: bytes | None, out_size: int) -> bytes:
+            in_buf = ctypes.create_string_buffer(request) if request is not None else None
+            out_buf = ctypes.create_string_buffer(max(out_size, 1)) if out_size else None
+            returned = wintypes.DWORD()
+            ok = kernel32.DeviceIoControl(
+                handle,
+                code,
+                in_buf,
+                len(request) if request is not None else 0,
+                out_buf,
+                out_size,
+                ctypes.byref(returned) if out_size else None,
+                None,
+            )
+            if not ok:
+                raise ctypes.WinError(ctypes.get_last_error())
+            return out_buf.raw[: returned.value] if out_size and out_buf is not None else b""
+
+        ioctl(IOCTL_USBPRINT_VENDOR_SET_COMMAND, HANDSHAKE_REQUEST, 0)
+        keyword = ioctl(IOCTL_USBPRINT_VENDOR_GET_COMMAND, KEYWORD_REQUEST, 64)
+        if len(keyword) != 3:
+            raise OSError(f"GET 0x82 returned {len(keyword)} bytes; expected a 3-byte keyword")
+        seed = derive_session_seed(keyword)
+
+        def send(frame: bytes) -> None:
+            cipher = encrypt3(build_envelope(frame), seed)
+            ioctl(IOCTL_USBPRINT_VENDOR_SET_COMMAND, b"\x85\x00\x00" + cipher, 0)
+
+        def wait_20(timeout_s: float) -> bytes | None:
+            deadline = time.monotonic() + timeout_s
+            while time.monotonic() < deadline:
+                data = ioctl(IOCTL_USBPRINT_VENDOR_GET_COMMAND, RESPONSE_REQUEST, 64)
+                if len(data) == 20:
+                    return data
+                time.sleep(0.01)
+            return None
+
+        send(bytes.fromhex("000401100000"))
+        ack_ct = wait_20(timeout)
+        if ack_ct is None:
+            raise TimeoutError("timed out waiting for the selector acknowledgement before clear")
+        ack = decrypt3(ack_ct, seed)
+        if not (ack[2] == 0x01 and ack[3] == 0x10):
+            raise OSError(f"unexpected selector acknowledgement: {ack.hex()}")
+
+        clear_frame = bytes.fromhex("0004010d0000")
+        request_env = build_envelope(clear_frame)
+        request_cipher = encrypt3(request_env, seed)
+        ioctl(IOCTL_USBPRINT_VENDOR_SET_COMMAND, b"\x85\x00\x00" + request_cipher, 0)
+
+        response_ct = wait_20(timeout)
+        response_env = decrypt3(response_ct, seed) if response_ct is not None else None
+        status = response_env[4] if response_env is not None and len(response_env) >= 5 else None
+        return ClearOutcome(
+            keyword=keyword,
+            seed=seed,
+            selector_ack=ack,
+            request_env=request_env,
+            request_cipher=request_cipher,
+            response_cipher=response_ct,
+            response_env=response_env,
+            status=status,
+        )
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def read_mp280_eeprom(path: str, *, timeout: float = 8.0, poll_interval: float = 0.01) -> Mp280Eeprom:
+    """Read MP280 EEPROM through Windows usbprint using only the fixed read frames.
+
+    Caller must pass a verified service-mode usbprint interface path.  No write
+    to printer storage, no counter reset and no configurable command is present.
+    """
+    if sys.platform != "win32":
+        raise OSError("MP280 EEPROM read through usbprint is only available on Windows usbprint.")
+    from ctypes import wintypes
+
+    kernel32 = _kernel32()
 
     handle = kernel32.CreateFileW(
         path,
@@ -306,6 +444,7 @@ def read_mp280_eeprom(path: str, *, timeout: float = 8.0, poll_interval: float =
         # query 0x15: triggers the 20-byte data-block stream on GET 0x86
         send_read_frame(bytes.fromhex("00020115"))
         blocks: list[bytes] = []
+        data_parts: list[bytes] = []
         complete = False
         deadline = time.monotonic() + timeout
         while len(blocks) < 64 and time.monotonic() < deadline:
@@ -313,9 +452,17 @@ def read_mp280_eeprom(path: str, *, timeout: float = 8.0, poll_interval: float =
             if len(data) == 20:
                 plain = decrypt3(data, seed)
                 blocks.append(plain)
+                data_parts.append(
+                    plain[6:]
+                    if len(blocks) == 1 and plain[0] == 0x02 and plain[2] == 0x01 and plain[3] == 0x15
+                    else plain
+                )
                 # The first data block's 6-byte header itself contains two NULs
                 # (02 74 01 15 00 00), so only later blocks can signal the end.
-                if len(blocks) >= 2 and b"\x00" in plain:
+                # A healthy post-reset printer can retain non-zero trailing EEPROM
+                # bytes instead of NUL padding, so also accept the blank-line marker.
+                joined = b"".join(data_parts)
+                if len(blocks) >= 2 and (b"\x00" in plain or b"\n\r\n\r\n\r" in joined):
                     complete = True
                     break
             time.sleep(poll_interval)

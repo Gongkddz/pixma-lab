@@ -5,6 +5,41 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.1.0-alpha.9] — 2026-12-26
+
+### Added
+
+- `clear-counter` command (Windows service mode): controlled waste-ink counter
+  reset for whitelisted MP280/MP288-family printers. Default is a read-only
+  dry run; an actual write requires `--apply` **and** typing `CLEAR` (or an
+  explicit `--yes` for automation). Before writing it auto-saves the full
+  EEPROM JSON backup under the user data directory (`backups/`), then sends
+  exactly one verified Clear Ink Counter Main frame (`cmd 0x0D`, payload
+  `0000`), no retry, and immediately reads back the EEPROM. Result JSON is
+  saved beside the backup.
+- Type3 envelope/cipher support for the fixed `0x0D` command and a captured
+  dry-run vector test.
+
+### Verified on hardware (owner's healthy MP280, service mode)
+
+- Healthy printer baseline: `D=53.1%`, `DF=00000`.
+- After one Clear Ink Counter write: **`D=0.0%`, `DF=01000`** — only those two
+  fields changed in the full EEPROM text diff.
+- After owner power-cycled, printer returned to normal USB mode
+  (`04A9:1746`) and the owner successfully used its Copy function (one page).
+  Re-entering service mode read back `D=0.2%`, `DF=00499`, and normal counter
+  increments (TPAGE/SC/LPT) from that copy; the reset persisted and the
+  printer remained usable.
+- P10 with its B200 fault returns official `Error! (error code : 009)` and
+  unchanged D for the same command; this is documented as a hardware fault
+  block, not a reset success.
+
+### Fixed
+
+- `eeprom-read` now recognises the `\n\r\n\r\n\r` end marker in addition to
+  NUL padding, so healthy post-reset units with non-zero trailing EEPROM
+  bytes still read correctly.
+
 ## [0.1.0-alpha.8] — 2026-12-26
 
 ### Added
