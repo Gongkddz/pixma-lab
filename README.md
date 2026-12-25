@@ -39,6 +39,7 @@
 | 能力 | 状态 | 说明 |
 |---|:---:|---|
 | 只读列出 Canon USB 设备 | 已实现 | Windows SetupAPI / Linux sysfs；不向打印机发送命令 |
+| 只读监视 USB 节点变化 `watch` | 已实现 | 记录维修模式重枚举前后的快照与新增/移除；可写 JSONL |
 | 本机自检 `doctor` | 已实现 | 显示版本、运行形态、数据目录与设备推断 |
 | 从本仓库检查预览更新 | 已实现 | 查询 `Gongkddz/pixma-lab` 的 GitHub Releases；支持语义化版本与预发布通道 |
 | 校验下载与自定义目录下载 | 已实现 | 强制核对 `SHA256SUMS.txt`；默认缓存到本地数据目录 |
@@ -61,10 +62,13 @@ cd .\pixma-lab
 .\pixma-lab.exe version
 .\pixma-lab.exe doctor
 .\pixma-lab.exe devices
+.\pixma-lab.exe watch --jsonl .\service-mode-watch.jsonl
 ```
 
 正常机在线时，`devices` 应能读到 `04A9:1746` 的 MP280 系列接口条目。注意：
 `mode=normal` 只是根据 USB ID 推断；**维修模式的 PID 必须真机实测，不能从 G 系列照抄。**
+`watch` 会在终端打印初始快照；保持它运行后再按维修模式组合键，任何 USB 节点的新增、
+移除都会带时间戳显示并追加到 JSONL（`Ctrl+C` 停止）。它只读，不进入维修模式，也不写 EEPROM。
 
 ### 检查与安装更新
 

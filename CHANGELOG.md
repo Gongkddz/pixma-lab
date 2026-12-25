@@ -5,6 +5,20 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.1.0-alpha.5] — 2026-12-26
+
+### Added
+
+- Read-only `watch` command for M1: polls Canon USB nodes, prints an initial
+  snapshot and add/remove events, and can append every event as JSONL for later
+  evidence. It never opens the printer for I/O or sends commands.
+- Unit tests for snapshot, add/remove diffing, JSON serialization, empty device
+  list and invalid interval handling (41 tests total locally).
+
+### Not changed
+
+- No printer write, service-mode handshake, EEPROM read or reset functionality.
+
 ## [0.1.0-alpha.4] — 2026-12-26
 
 ### Changed

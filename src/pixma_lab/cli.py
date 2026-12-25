@@ -6,10 +6,12 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from ._version import __version__
 from .devices import enumerate_canon_devices
+from .monitor import WatchEvent, watch_events
 from .paths import app_data_dir, executable_path, is_frozen
 from .updater import (
     DEFAULT_REPO,
@@ -49,6 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     devices = sub.add_parser("devices", help="只读列出当前在线的 Canon USB 设备")
     devices.add_argument("--json", action="store_true")
+
+    watch = sub.add_parser("watch", help="只读监视 Canon USB 节点变化（用于观察维修模式重枚举）")
+    watch.add_argument("--interval", type=float, default=0.5, help="轮询间隔秒数（默认 0.5）")
+    watch.add_argument("--polls", type=int, default=0, help="最多轮询次数；0 表示持续到 Ctrl+C")
+    watch.add_argument("--jsonl", type=str, help="把快照与新增/移除事件追加写入 JSONL 文件")
+    watch.add_argument("--json", action="store_true", help="只向 stdout 输出 JSONL 事件，不打印人类说明")
 
     update = sub.add_parser("update", help="检查/下载/安装本仓库 GitHub Releases 的预览版")
     update_sub = update.add_subparsers(dest="update_action", required=True)
@@ -141,6 +149,67 @@ def _cmd_devices(args: argparse.Namespace) -> int:
     return 0
 
 
+def _describe_device(device) -> str:
+    interface = "-" if device.interface is None else f"{device.interface:02d}"
+    return f"{device.vid_pid} MI {interface} [{device.mode}] {device.friendly_name} | {device.instance_id}"
+
+
+def _print_watch_event(event: WatchEvent) -> None:
+    if event.kind == "snapshot":
+        print(f"[{event.time}] 初始快照: {len(event.devices)} 个节点（只读；未发送任何打印机命令）")
+        for device in event.devices:
+            print(f"  {_describe_device(device)}")
+        return
+    print(f"[{event.time}] USB 节点变化: +{len(event.added)} / -{len(event.removed)}")
+    for device in event.added:
+        print(f"  [新增] {_describe_device(device)}")
+    for device in event.removed:
+        print(f"  [移除] {_describe_device(device)}")
+
+
+def _cmd_watch(args: argparse.Namespace) -> int:
+    if args.interval < 0 or args.polls < 0:
+        print("错误: --interval 与 --polls 不能为负数。", file=sys.stderr)
+        return 2
+    jsonl_handle = None
+    jsonl_path: Path | None = None
+    try:
+        if args.jsonl:
+            jsonl_path = Path(args.jsonl).expanduser().resolve()
+            jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+            jsonl_handle = jsonl_path.open("a", encoding="utf-8")
+        if not args.json:
+            print(
+                f"只读监视 Canon USB 节点（间隔 {args.interval:g}s；"
+                f"{'最多 ' + str(args.polls) + ' 次' if args.polls else 'Ctrl+C 结束'}）"
+            )
+            if jsonl_path:
+                print(f"事件日志: {jsonl_path}")
+        for event in watch_events(
+            enumerate_canon_devices,
+            interval=args.interval,
+            polls=args.polls,
+        ):
+            if jsonl_handle:
+                jsonl_handle.write(json.dumps(event.to_dict(), ensure_ascii=False) + "\n")
+                jsonl_handle.flush()
+            if args.json:
+                print(json.dumps(event.to_dict(), ensure_ascii=False), flush=True)
+            else:
+                _print_watch_event(event)
+        return 0
+    except KeyboardInterrupt:
+        if not args.json:
+            print("\n已停止只读监视。")
+        return 0
+    except OSError as exc:
+        print(f"错误: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        if jsonl_handle:
+            jsonl_handle.close()
+
+
 def _human_update(info: UpdateInfo) -> None:
     print(f"当前版本: {info.current}")
     print(f"更新渠道: {'预览（含 prerelease）' if info.channel == 'preview' else '稳定版'}")
@@ -228,6 +297,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_doctor(args)
     if args.command == "devices":
         return _cmd_devices(args)
+    if args.command == "watch":
+        return _cmd_watch(args)
     if args.command == "update":
         return _cmd_update(args)
     return 2
