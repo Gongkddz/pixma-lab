@@ -22,8 +22,9 @@
 | 维修工具进入的按键序列 | 5 次 Stop/Reset 成功 | E1 | 01:17:16 移除 1746 三节点 → 01:18:05 出现 12FE；UNIT-A 待复现 |
 | 维修模式驱动/访问 | 绑定 `usbprint.sys`；无需管理员可打开设备接口 | E1 | `CreateFile` + DeviceIoControl 只读成功 |
 | 标准 IEEE-1284 标识 | 167 字节响应，2 字节前缀 `a7a7` + ASCII；MFG Canon / MDL Device / DES Canon Device / VER 1.050 / STA 10 / HRI CHN / PDR 7 | E1 | `IOCTL_USBPRINT_GET_1284_ID (0x220034)` 标准只读；证据 SHA-256 `42501a49…5281` |
-| Vendor 会话/命令 | 部分静态线索，未验证 | ER | 3 字节头 `[cmd,wValue hi,lo]`；IOCTL GET `0x22003c` / SET `0x220038`；见 `docs/research/v3400-static-analysis.md` |
-| 业务加密层 | 已识别 `EncCommService` / `EncCommModeInPTT` / `EncDB*` | ER | 尚未还原命令映射、会话密钥/校验；未发送任何 vendor set/get |
+| Vendor GET `0x8a 00 00` | 3 次一致返回 20 字节且 `ok=true`；`0x8a` 为只读方向 | E1 | IOCTL `0x22003c`，输入仅 3 字节头、无 SET；响应 `e790a7848ba005c17e2d4f56fcf49cd4b357b4e9`；私有原始 JSON SHA-256 `b4fc473b…7a33`；尚未知响应含义 |
+| Vendor GET 其他命令 | `0x82/0x8c` 返回 Win32 31，`0x86` 成功但 0 字节 | E1 | 同 IOCTL、仅 GET 头 `cmd 00 00`；未试任何 SET；私有 JSON 在 `captures/private/experiments/` |
+| 业务加密层 | 已识别 `EncCommService` / `EncCommModeInPTT` / `EncDB*` | ER | 尚未还原命令映射、会话密钥/校验；尚未发 vendor SET 或写入 |
 | EEPROM information 打印 | 手册有，但需 Service Tool；非面板菜单直接按键 | E0 | 未执行；D 值仍未取得 |
 | Service Mode 功能集合 | 打印/EEPROM 保存/深度清洁/计数器清除/面板检查/校正/高风险初始化等 | E0 | 见 `HARDWARE.md` 功能地图；具体命令与可用性未验证 |
 | 废墨 D 值/PS 值位置与编码 | 未知 | — | G 系列协议求解方法可借鉴，寄存器地址不可照搬 |

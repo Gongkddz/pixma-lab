@@ -142,7 +142,26 @@
   `helper started for pid 27412`、`updated to 0.1.0-alpha.6`；二次检查 `has_update=false`。
 - 更新后的 `alpha.6` exe 对仍在维修模式的 UNIT-B 成功执行 `probe`，返回同一 1284 标识。
 
-当前最新可用预览：`v0.1.0-alpha.6`。**尚未读取 EEPROM，未发送 vendor set/get 或任何写入。**
+当前最新可用预览：`v0.1.0-alpha.6`。截至 alpha.6 的验收时尚未发送 vendor 命令；其后
+仅做了下面的 GET-only 研究实验。**尚未读取 EEPROM，未发送 vendor SET 或任何写入。**
+
+## 2026-12-26：首次受控 Vendor GET 只读实验（UNIT-B，维修模式）
+
+- 证据依据：对隔离 Service Tool v3400 的静态逆向显示 Vendor GET 使用
+  `IOCTL_USBPRINT_VENDOR_GET_COMMAND`（`0x22003c`）、3 字节头 `[cmd, wValue hi, wValue lo]`；
+  `0x8a` 方法只发 GET，不带任何 SET。
+- 在 UNIT-B（`04A9:12FE`，维修模式）上手工发送且**只发送** `GET 0x8a` 头 `8a 00 00`，
+  请求 256 字节缓冲区：
+  - 第 1 次：`ok=true`，`returned=20`，响应 `e790a7848ba005c17e2d4f56fcf49cd4b357b4e9`；
+  - 第 2 次：同响应；第 3 次：同响应。每次重新打开设备，间隔约 0.4s。
+  - 首条原始证据（gitignored）：`captures/private/experiments/vendor_get_8a_20261226T022257.json`，
+    SHA-256 `b4fc473bb8fa143db66807b0c8757c09f0a37ab4df0a979f65469527ff697a33`。
+- 同一时段的其它 GET-only 探测（均无 SET payload）：
+  - `GET 0x86`：`ok=true`，`returned=0`；
+  - `GET 0x82`：`ok=false`，Win32 error 31；
+  - `GET 0x8c`：`ok=false`，Win32 error 31。
+- 实验后 `devices --json` 仍显示 `04A9:12FE service`；未读 EEPROM、未清零、未写入。
+  20 字节响应的语义尚未确认（可能是设备标识/校验值），不能当作废墨计数。
 
 ### 发布 / 工作流记录
 
@@ -161,6 +180,7 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 ## 未验证 / 明确不做
 
 - 已让 UNIT-B（P10）进入维修模式并完成标准 IEEE-1284 只读请求；未读取 EEPROM；
-  未发送任何 vendor set/get 或写入命令；未执行清零、清洁等会改变状态的操作。
+  已发送受控 Vendor GET-only 0x8a（另一次 0x86 返回空、0x82/0x8c 返回错误）；未发送
+  任何 vendor SET 或写入命令；未执行清零、清洁等会改变状态的操作。
 - 未在 Linux 实机上验证 sysfs 枚举（仅有单元测试与 Ubuntu CI 的基础检查）。
 - 未实现废墨清零、喷头清洁、EEPROM 备份等后续功能。

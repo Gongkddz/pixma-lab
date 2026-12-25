@@ -89,6 +89,14 @@
 - 下一步：把这些表与 UI 命令/按钮处理函数和 `EncCommService` 发送包装（0x409ba0 等）
   交叉引用，确认功能 ID → 20 字节封包的构造与加密，再决定是否可安全发送只读命令。
 
+## 2026-12-26 真机只读 GET 验证（E1，不属于静态逆向）
+
+在 UNIT-B（`04A9:12FE`，维修模式）上仅发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`：
+三次均 `ok=true`、返回恰好 20 字节，响应三次一致：
+`e790a7848ba005c17e2d4f56fcf49cd4b357b4e9`。同批 GET-only 探测：`0x86` 成功但 0 字节；
+`0x82`/`0x8c` 返回 Win32 error 31。无任何 SET payload；详见 `docs/VERIFICATION.md` 与
+`captures/private/experiments/`。响应含义尚未确认。
+
 ### 核心方法补充（r2ghidra）
 
 - `0x4086f0(self, functionId, flag)` 从 `EncDBFnc`（全局对象 `0x462ac4`，访问器
