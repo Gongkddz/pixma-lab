@@ -163,6 +163,21 @@
 - 实验后 `devices --json` 仍显示 `04A9:12FE service`；未读 EEPROM、未清零、未写入。
   20 字节响应的语义尚未确认（可能是设备标识/校验值），不能当作废墨计数。
 
+## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
+
+- 新增 `vendor-read`：固定只发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`，不暴露任意命令参数，
+  不含 SET/写路径；在 P10 UNIT-B 上以源码运行实测返回同一 20 字节 payload。
+- 本地 Ruff、pytest 48 项全过；`version --json` = `0.1.0-alpha.7`。
+- Release 工作流 `51829393272` 成功；`v0.1.0-alpha.7` 资产 zip 大小 9,393,116 字节，
+  SHA-256 `eb5be7a06172a7a82753a30a3012cc5b1c36b0a0270b63b204dd70bc20d83a35`。
+- 用下载的官方 `alpha.6` exe 执行 `update install --yes`：退出后约 7 秒重新查询已是
+  `0.1.0-alpha.7`；新 exe SHA-256 `ab1cf38694fc190f42cd61daa96273b09f78a15f140160bb514365970f2f99db`，
+  与官方 alpha.7 zip 内 exe 一致；`.bak` SHA-256
+  `48ace9f7578c9b87bf7d3c6bb46c650c689b269ac72b344b742c67437be2f3fd`（原 alpha.6）。
+- 辅助日志：`helper started for pid 7588`、`updated to 0.1.0-alpha.7`；二次
+  `update check --json` 显示 `has_update=false`。更新后的 exe 在 P10 上执行
+  `vendor-read --json` 成功，返回同一 20 字节。
+
 ### 发布 / 工作流记录
 
 | Tag | Release workflow | 结果 |
@@ -173,9 +188,10 @@
 | `v0.1.0-alpha.4` | 51818359190 | 成功（完成 alpha.3 → alpha.4 真机自更新验收） |
 | `v0.1.0-alpha.5` | 51820027935 | 成功（新增只读 watch；完成 alpha.4 → alpha.5 自更新验收） |
 | `v0.1.0-alpha.6` | 51822136754 | 成功（新增 probe；完成 alpha.5 → alpha.6 自更新与真机维修模式只读验收） |
+| `v0.1.0-alpha.7` | 51829393272 | 成功（新增只读 vendor-read；完成 alpha.6 → alpha.7 自更新与真机 GET 0x8a 验收） |
 
 alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用于自更新；
-请使用 alpha.3 或更新版本（当前为 alpha.6）。
+请使用 alpha.3 或更新版本（当前为 alpha.7）。
 
 ## 未验证 / 明确不做
 
