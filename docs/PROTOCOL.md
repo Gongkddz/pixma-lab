@@ -143,3 +143,11 @@
 - 当前 `eeprom-read`/`clear-counter` 备份是 EEPROM Information **报告**的全量（32×20B
   密文块 + 约634B文本），不是原始全量寄存器/Flash镜像；尚无通用恢复写入。
   在精确恢复方法确认前，健康机只做只读/dry-run，未知字段不写。详见 HANDBOOK §7.4。
+
+### 已验证：cmd 0x0D 目标档位写（Ink Absorber Counter）与 D 恢复边界
+
+真实健康机往返（2026-12-26）：payload `00 01` → D=10.0、DF=00009；payload `00 05`
+→ D=50.0、DF=00001；两者响应 status=00，全文 diff 仅 D/DF；Clear Main payload
+`00 00` → D=0.0、DF=01000。`B=0..9` 对应 10 个百分点档位；0.1% 小数的原 D（如
+0.2/53.1）不能通过此入口精确还原。`cmd 0x0D` payload 首字节对 Main 是 0；其它
+absorber 值/第一字节语义尚未验证。产品只开放 Clear Main；Target 写入仍属私有实验。

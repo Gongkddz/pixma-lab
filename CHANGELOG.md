@@ -6,6 +6,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 ## [Unreleased]
 
 ### Documentation
+- Verified `cmd 0x0D` target-value writes on the healthy printer: payload
+  `00 01` → D=10.0%/DF=00009, `00 05` → D=50.0%/DF=00001 (status 0, only D/DF
+  changed); each was restored with Clear Main to D=0.0%/DF=01000. Exact 0.1%
+  values such as the prior 0.2% cannot be restored through this 10-point UI
+  path; baseline is now D=0.0%/DF=01000.
 
 - Add [HANDBOOK.md](HANDBOOK.md): a single field guide / lab handbook for the
   MP280/MP288 service mode — verified USBPRINT transport, session seed, Type3

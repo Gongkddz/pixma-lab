@@ -429,3 +429,19 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 - 结论：官方第二个 Set 组使用同一 cmd `0x0D`，通过 payload 字节改变目标值；
   `50 → 00 05` 的换算/是否支持小数目标值/其它副作用尚未验证，不能把当前备份当作
   任意寄存器的可恢复备份。恢复范围与安全规则已写入 HANDBOOK §7.4。
+
+## 2026-12-26 — Ink Absorber Counter 档位真实写入验证与归零
+
+- 健康机当前基线：D=0.2、DF=00499（`state/before-set50-r40.json`）。
+- 自研单次写入 `cmd 0x0D payload 00 05`（等价官方 Counter Value=50）：
+  响应解密 `0012010d0000…` status=00；立即只读 **D=50.0、DF=00001**，完整文本 diff
+  仅 D/DF 两行（`state/after-set50-r40.json`，SHA-256 `b0fb1386…75c6`）。
+- 随后 `clear-counter --apply --yes` 发送 Clear Main，D 50.0→0.0、DF 00001→01000，
+  status=00，`state/after-set50-clear-read.json`（SHA-256 `9db3c540…e619`）。
+- 再测 `cmd 0x0D payload 00 01`（Counter Value=10）：响应 status=00；立即只读
+  **D=10.0、DF=00009**，完整文本 diff 仅 D/DF 两行（`state/after-set10.json`，
+  SHA-256 `76d96c98…5df3`）。再次 Clear 后 **D=0.0、DF=01000**，
+  `state/after-set10-clear.json`（SHA-256 `1409e4a5…f006`）。
+- 结论：payload 第二字节 `B=0..9` 对应 10 个百分点档位（`D=10×B%`）；原来 0.2% 的
+  小数精度无法用该入口/官方 UI 写回。已按主人同意将 D 恢复为 0.0、DF=01000 并记录。
+  这是 D/DF 字段的已验证实验，不是全量寄存器恢复；其它字段仍未写。
