@@ -163,6 +163,18 @@
 - 实验后 `devices --json` 仍显示 `04A9:12FE service`；未读 EEPROM、未清零、未写入。
   20 字节响应的语义尚未确认（可能是设备标识/校验值），不能当作废墨计数。
 
+### 后续：Service Tool 握手实验（02:33:45）
+
+- 依据静态逆向 `0x408a60` 的通信初始化顺序：`0x81` 写 1 字节参数（高层传入 3），
+  然后重复 `0x82` GET 最多 64 字节。
+- 在 P10 UNIT-B 上仅发一次 `SET 0x81`，请求 `81 00 00 03`（IOCTL `0x220038`）：
+  `ok=true`；随后同一句柄 `GET 0x82` 请求 `82 00 00`：`ok=true`，返回 **3 字节**
+  `33 8e f7`。这是通信模式初始化，不是 EEPROM/计数器写入。
+- 原始证据（gitignored）：`captures/private/experiments/vendor_handshake_81_82_20261226T023345.json`，
+  SHA-256 `fad05cdadaadc0e0725fe8cfc4dedc966c12eee2111b26cb7f81115610338f16`。
+- 实验后设备仍 `04A9:12FE service`，`GET 0x8a` 仍返回同一 20 字节；之后停止，未发
+  0x85/0x86 等其他 SET，未读 EEPROM、未清零。
+
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
 - 新增 `vendor-read`：固定只发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`，不暴露任意命令参数，

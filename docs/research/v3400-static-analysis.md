@@ -97,6 +97,11 @@
 `0x82`/`0x8c` 返回 Win32 error 31。无任何 SET payload；详见 `docs/VERIFICATION.md` 与
 `captures/private/experiments/`。响应含义尚未确认。
 
+随后按静态代码 `0x408a60` 的顺序在 UNIT-B 仅发一次通信初始化 SET 0x81（4 字节
+`81 00 00 03`）后 GET 0x82（`82 00 00`）：前者成功，后者成功返回 3 字节 `338ef7`。
+实验 JSON SHA-256 `fad05cda…8f16`；设备仍为 `04A9:12FE service`，GET 0x8a 仍返回
+原 20 字节。未继续发 0x85/0x86 等其他 SET，未写 EEPROM。
+
 排除检验：该 20 字节不等于标准 1284 标识的 SHA-1（ASCII 为 `5744b91f…`，UTF-16LE 为
 `fc58d5c6…`），因此不是“标准 1284 ID 的简单哈希”；更可能是设备固件/校验字段。
 
