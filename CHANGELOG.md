@@ -19,6 +19,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 - No printer write, service-mode handshake, EEPROM read or reset functionality.
 
+### Verified
+
+- Live GitHub self-update from the previously updated alpha.4 exe succeeded:
+  alpha.5 installed in ~2 s, updated exe hash matches the alpha.5 release asset exe,
+  `.bak` is the old alpha.4 exe, helper log shows the correct PID, second check is up to date.
+- Updated exe's `watch --polls 1 --json` reports the normal-mode Canon node snapshot.
+
 ## [0.1.0-alpha.4] — 2026-12-26
 
 ### Changed

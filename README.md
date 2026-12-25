@@ -89,8 +89,8 @@ cd .\pixma-lab
   预览版，请手动下载 alpha.3 或更新版本；从 alpha.3 起辅助脚本已修复。
 - 源码运行（`python -m pixma_lab`）不能自替换，请用 `git pull`。
 
-**实机验收：** `alpha.3 → alpha.4` 已通过真实 GitHub 自更新。更新后的 exe 哈希与
-官方 `alpha.4` 包的 exe 逐字节一致，旧版保留为 `pixma-lab.exe.bak`。完整记录见
+**实机验收：** `alpha.3 → alpha.4` 与 `alpha.4 → alpha.5` 均已通过真实 GitHub 自更新。更新后的 exe 哈希与
+官方 Release 包内 exe 逐字节一致，旧版保留为 `pixma-lab.exe.bak`。完整记录见
 [VERIFICATION.md](docs/VERIFICATION.md)。
 
 所有命令均可加 `--json`（`version`、`doctor`、`devices`、`update check/download`）

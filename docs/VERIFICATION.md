@@ -107,6 +107,26 @@
 > `alpha.3`；片刻后 `update install` 正常发现并安装了 `alpha.4`。这是 GitHub
 > Release 的传播延迟，不是客户端错误；遇到刚发布的版本请稍等再查。
 
+## alpha.4 → alpha.5：第二次真实自更新 + watch 冒烟
+
+**结果：通过。** `alpha.5` 新增只读 `watch`；同时验证修复后的自更新器能继续跨版本工作。
+
+- 本地：Ruff 通过，41 项 pytest 通过；构建后的 exe 自检 `version` 为 `0.1.0-alpha.5`。
+  普通模式只读 `watch --polls 1 --json` 快照包含 3 个节点（复合父节点 + MI00 + MI01）。
+- Release 工作流 51820027935 成功；资产 `v0.1.0-alpha.5` 的 zip SHA-256：
+  `0e89473416f4bf0d69ec21810054cb53cd6a461c1d68c3dc677268ff1a68d918`（与 `SHA256SUMS.txt` 一致）；
+  包内 exe SHA-256：`1a7397c6f0c14ac7ab42886dc234c8ed8a366b73a91cdda333a4fb6421c90587`。
+- 从上一轮真实更新后的 `alpha.4` exe 运行 `update check --json`：识别到 `alpha.5`
+  （`has_update=true`）。运行 `update install --yes`：约 2 秒后 `version --json` 报告
+  `0.1.0-alpha.5`。日志记录 `helper started for pid 30912`、`updated to 0.1.0-alpha.5`。
+- 哈希核对：
+  - 更新后 `pixma-lab.exe` = `1a7397c6…0587`，与 GitHub `alpha.5` 包内 exe 逐字节一致；
+  - `pixma-lab.exe.bak` = `7894b90d…6fde`，即原 `alpha.4` exe；
+  - 二次 `update check --json`：`current=latest=0.1.0-alpha.5`、`has_update=false`。
+- 更新后的 exe 运行 `watch --polls 1 --interval 0 --json` 成功输出普通模式快照。
+
+当前最新可用预览：`v0.1.0-alpha.5`。尚无任何维修模式按键、EEPROM 读取或写入。
+
 ### 发布 / 工作流记录
 
 | Tag | Release workflow | 结果 |
@@ -115,9 +135,10 @@
 | `v0.1.0-alpha.2` | 51817545577 | 成功（自替换脚本参数缺陷被发现） |
 | `v0.1.0-alpha.3` | 51818155365 | 成功（修复辅助脚本，发布 alpha.4 后验收） |
 | `v0.1.0-alpha.4` | 51818359190 | 成功（完成 alpha.3 → alpha.4 真机自更新验收） |
+| `v0.1.0-alpha.5` | 51820027935 | 成功（新增只读 watch；完成 alpha.4 → alpha.5 自更新验收） |
 
 alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用于自更新；
-请使用 alpha.3 或更新版本（当前为 alpha.4）。
+请使用 alpha.3 或更新版本（当前为 alpha.5）。
 
 ## 未验证 / 明确不做
 
