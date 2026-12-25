@@ -5,6 +5,23 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.1.0-alpha.6] — 2026-12-26
+
+### Added
+
+- `probe` command: enumerates the Windows usbprint device interface and sends
+  only the standard read-only `IOCTL_USBPRINT_GET_1284_ID` request to a
+  service-mode Canon device (`04A9:12FE`). Normal-mode devices are refused.
+- Observed MP288 service-mode mapping: `04A9:12FE`, single printer-class interface
+  `07/01/02`, bound to `usbprint.sys`, single friendly name `Canon Device`.
+- Parser and tests for the observed two-byte `a7a7` prefix plus ASCII 1284 ID.
+
+### Verified on hardware (UNIT-B, P10, service mode)
+
+- `12FE` read-only request returned 167 bytes in one attempt, no admin required:
+  `MFG:Canon;MDL:Device;DES:Canon Device;VER:1.050;STA:10;HRI:CHN;PDR:7;...`.
+- No vendor set/get, EEPROM read or counter write has been sent.
+
 ## [0.1.0-alpha.5] — 2026-12-26
 
 ### Added

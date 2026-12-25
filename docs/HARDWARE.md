@@ -7,12 +7,12 @@
 
 | 编号 | 用户描述 | 当前连接 | 已知故障/模式 | 允许的试验 |
 |---|---|---|---|---|
-| UNIT-A | 正常工作机 | 待确认哪台在线 | 可正常打印 | 只读基线、只读抓包；写入需另行显式同意 |
-| UNIT-B | P10 故障机 | 待连接 | `P10`：VH monitor error / B200，打印头电压异常 | 先做故障分流与只读通信探测；经确认后才做风险性写入 |
+| UNIT-A | 正常工作机 | 当前未连接（待测） | 可正常打印 | 只读基线、只读抓包；写入需另行显式同意 |
+| UNIT-B | P10 故障机 | **当前在线：维修模式 `04A9:12FE`** | `P10`：VH monitor error / B200，打印头电压异常；USB 可进维修模式 | 已授权进行只读探测（当前阶段）；写入仍未开始 |
 
-> 说明：2026-12-26 在测试主机上只读枚举到 **一台** Canon MP280 series，
-> 普通模式 `VID_04A9 PID_1746`，Windows 打印机队列名 `Canon MP280 series Printer`，
-> 端口 `USB005`。目前无法仅凭系统设备名判断它是 UNIT-A 还是 UNIT-B。
+> 说明：2026-12-26 首次只读枚举到 **一台** Canon MP280 series，普通模式
+> `VID_04A9 PID_1746`。用户随后确认并操作的是 UNIT-B（P10 故障机）；保持 USB 连接的
+> 情况下按维修模式组合键，该设备重枚举为 `04A9:12FE`。UNIT-A 正常机尚未接入。
 
 ### 普通模式只读枚举基线（2026-12-26，E1）
 
@@ -26,10 +26,37 @@
   **不是当前在线设备**；`pixma-lab devices` 只枚举 present 节点，当前为 3 个节点。
 - 以上为 Windows 设备属性/SetupAPI 只读结果；不含序列号。
 
-### 当前只读监视
+### 首次维修模式重枚举（2026-12-26，E1）
 
-`pixma-lab watch --interval 0.5 --jsonl state/service-mode-20261226.jsonl` 已运行，
-初始快照仅普通模式节点；截至本次记录没有新增/移除事件。等待用户确认 UNIT-A/B 并按键。
+`pixma-lab watch --interval 0.5 --jsonl state/service-mode-20261226.jsonl` 实时记录：
+
+- `01:17:16.864`：普通模式 `04A9:1746` 复合父节点、MI00、MI01 共 3 个节点全部移除；
+- `01:18:05.618`：新增单一节点 **`04A9:12FE`**，友好名 `Canon Device`。
+
+用户报告：按砖头给的 5 次 Stop/Reset 组合键后，Windows 响了一声设备接入提示音；
+电源灯保持亮，警告灯会间歇闪 4 下后停歇。USB 重枚举是进入维修模式的确定性证据。
+
+### 维修模式只读基线（UNIT-B P10，2026-12-26，E1）
+
+- USB：`VID_04A9 PID_12FE REV_0005`，BusReportedDeviceDesc `Device`，友好名 `Canon Device`，
+  位于根集线器 Port 2；PnP Class `USB`，绑定 `usbprint.sys`（驱动 10.0.26100.9818），
+  接口类 `07/01/02`（printer class），单一接口。无独立 MI 编号。
+- 设备接口路径：`\\?\usb#vid_04a9&pid_12fe#a160bc#{28d78fad-5a12-11d1-ae5b-0000f803a8c2}`；
+  系统同时生成 `USBPRINT\CANONDEVICE\...USB002` 通用打印机设备；`WIN32_Printer` 队列尚未自动绑定。
+- 无需管理员权限即可用 `CreateFile` + `DeviceIoControl` 打开该接口。
+- **标准只读请求成功：** `IOCTL_USBPRINT_GET_1284_ID`（0x220034）返回 167 字节：
+  2 字节前缀 `a7 a7` + ASCII IEEE-1284 标识：
+
+  ```text
+  MFG:Canon;CMD:BJL,BJRaster3,BSCCe,IVEC,IVECPLI;SOJ:TXT01;MDL:Device;CLS:PRINTER;DES:Canon Device;VER:1.050;STA:10;FSI:00;HRI:CHN;MSI:DAT,E1,HASF;PDR:7;PSE:<redacted>;
+  ```
+
+  字段含义未逐一证实，勿仅凭 `VER:1.050` 推断固件版本。`PSE` 值可能是设备唯一码，公开记录中省略。
+- 证据：`captures/private/20261226-mp288-service-probe.json`（不入库），
+  SHA-256 `42501a4900ded036ee2df4be420cb3e7f2e4ee5cd51a3baa1ee1b661e0415281`。
+  复现命令（必须在维修模式）：`pixma-lab probe --json`。
+- 注意：`12FE` 与开源 G 系列指南的维修模式 PID 相同，但端口/会话/加密仍以 MP288 实测为准；
+  当前只发送了标准只读 1284 请求，未发送任何 vendor set/get。
 
 ## MP288 错误码分流（来自维修手册）
 
@@ -61,6 +88,9 @@ EEPROM，但会改变打印机状态并可能影响打印队列。**
 
 手册 2-1 节列出 Service Tool/Service Mode 可做的功能，说明官方工具远不止清零。
 以下是**功能面与安全分类**，不代表每项都走同一条 USB 命令或已在本项目验证：
+
+手册的“Service mode operation procedures”写明使用连接电脑上的 Service Tool；
+MP288 不是老款 Pixma 那种通过面板按键次数选 EEPROM 打印的机型。不要盲按。
 
 | 类别 | 手册列出的功能 | 本项目策略 |
 |---|---|---|

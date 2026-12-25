@@ -17,6 +17,8 @@ CANON_VID = "04A9"
 # Publicly observed in this project on Windows, 2026-12-26.
 KNOWN_WINDOWS_IDS: dict[tuple[str, str], tuple[str, str]] = {
     ("04A9", "1746"): ("normal", "Canon PIXMA MP280 series (MP287/MP288 family, normal mode)"),
+    # Observed live on 2026-12-26 when the P10-fault MP288 was put in service mode.
+    ("04A9", "12FE"): ("service", "Canon service mode (MP288 observed; single usbprint interface)"),
 }
 
 _USB_INSTANCE_RE = re.compile(

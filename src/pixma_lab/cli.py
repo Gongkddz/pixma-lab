@@ -58,6 +58,9 @@ def build_parser() -> argparse.ArgumentParser:
     watch.add_argument("--jsonl", type=str, help="把快照与新增/移除事件追加写入 JSONL 文件")
     watch.add_argument("--json", action="store_true", help="只向 stdout 输出 JSONL 事件，不打印人类说明")
 
+    probe = sub.add_parser("probe", help="只读探测维修模式 MP288 并请求标准 IEEE-1284 设备标识")
+    probe.add_argument("--json", action="store_true")
+
     update = sub.add_parser("update", help="检查/下载/安装本仓库 GitHub Releases 的预览版")
     update_sub = update.add_subparsers(dest="update_action", required=True)
 
@@ -210,6 +213,68 @@ def _cmd_watch(args: argparse.Namespace) -> int:
             jsonl_handle.close()
 
 
+def _cmd_probe(args: argparse.Namespace) -> int:
+    if sys.platform != "win32":
+        print("错误: 当前 probe 仅支持 Windows usbprint。", file=sys.stderr)
+        return 1
+    try:
+        from .windows_usbprint import (
+            find_usbprint_interfaces,
+            parse_ieee1284_id,
+            read_ieee1284_id,
+        )
+
+        interfaces = find_usbprint_interfaces()
+    except OSError as exc:
+        print(f"错误: 枚举 usbprint 接口失败：{exc}", file=sys.stderr)
+        return 1
+    service = [item for item in interfaces if item.is_mp288_service_mode]
+    if not service:
+        normal = [item for item in interfaces if item.is_mp288_normal_mode]
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "reason": "service_mode_device_not_found",
+                    "normal_mode_detected": bool(normal),
+                    "usbprint_interfaces": [item.to_dict() for item in interfaces],
+                }
+            )
+        else:
+            print("未发现维修模式 usbprint 设备（04A9:12FE）。")
+            if normal:
+                print("检测到普通模式 04A9:1746；请先关机并按 MP288 组合键进入维修模式。")
+            else:
+                print("当前没有匹配的 Canon usbprint 设备。普通模式或未连接时都不会发送 IEEE-1284 请求。")
+        return 1
+
+    interface = service[0]
+    try:
+        raw = read_ieee1284_id(interface.path)
+        parsed = parse_ieee1284_id(raw)
+    except (OSError, ValueError) as exc:
+        if args.json:
+            _print_json({"ok": False, "interface": interface.to_dict(), "error": str(exc)})
+        else:
+            print(f"错误: 标准只读 IEEE-1284 请求失败：{exc}", file=sys.stderr)
+        return 1
+    payload = {
+        "ok": True,
+        "interface": interface.to_dict(),
+        "request": "IOCTL_USBPRINT_GET_1284_ID (0x220034, read-only standard class request)",
+        "ieee1284": parsed.to_dict(),
+    }
+    if args.json:
+        _print_json(payload)
+    else:
+        print(f"维修模式设备: {interface.vid_pid} | {interface.path}")
+        print(f"已收到 IEEE-1284 标识（{len(raw)} 字节，前缀 {parsed.prefix.hex() or '-'}）:")
+        for key, value in parsed.fields.items():
+            print(f"  {key}: {value}")
+        print("只读请求完成；未发送任何厂商写入命令。更多原始数据可用 --json 查看。")
+    return 0
+
+
 def _human_update(info: UpdateInfo) -> None:
     print(f"当前版本: {info.current}")
     print(f"更新渠道: {'预览（含 prerelease）' if info.channel == 'preview' else '稳定版'}")
@@ -299,6 +364,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_devices(args)
     if args.command == "watch":
         return _cmd_watch(args)
+    if args.command == "probe":
+        return _cmd_probe(args)
     if args.command == "update":
         return _cmd_update(args)
     return 2

@@ -24,6 +24,14 @@ def test_unknown_canon_pid_is_not_marked_service() -> None:
     assert parsed.interface is None
 
 
+def test_observed_mp288_service_mode_pid_is_recognized() -> None:
+    parsed = parse_windows_instance("USB\\VID_04A9&PID_12FE\\A160BC", "Canon Device")
+    assert parsed is not None
+    assert parsed.vid_pid == "04A9:12FE"
+    assert parsed.mode == "service"
+    assert parsed.interface is None
+
+
 def test_non_usb_or_malformed_instances_are_ignored() -> None:
     assert parse_windows_instance("USBPRINT\\CANONMP280_SERIES\\USB005") is None
     assert parse_windows_instance("USB\\VID_04A9&PID_1746&MI_1\\oops") is None

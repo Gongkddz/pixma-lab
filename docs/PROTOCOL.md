@@ -16,22 +16,28 @@
 |---|---|---|---|
 | MP288 普通模式 PID | 已见 `04A9:1746`（MP280 series） | E1 | Windows USB 枚举，接口 MI_00/MI_01 |
 | 普通模式接口/驱动 | 复合设备 REV_0005；MI00 `ff/00/ff` → usbscan；MI01 `07/01/02` → usbprint | E1 | PnP 只读；历史 Unknown 节点不计入 |
-| 维修模式 PID / 接口 / 端点 | 未知 | — | 必须实测；不得套用 G6020 的 `12fe` |
-| 维修工具进入的按键序列 | 5 次说流传最广 | E0 | 还有 2/6 次说法，待本机 LED 与枚举确认 |
-| 维修模式 USB 传输类型 | 未知 | — | 候选：`usbprint.sys` vendor control；仅假设 |
-| EEPROM information 打印 | 手册有 | E0 | 待先做只读面板打印 |
+| 维修模式 PID / 接口 | **`04A9:12FE`**；单一 printer-class 接口 `07/01/02` | E1 | UNIT-B P10 实测；友好名 `Canon Device`，REV_0005 |
+| 维修模式端点 | 未单独枚举 | — | 需后续描述符/USBPcap 观察；不能从 G 系列照搬 |
+| 维修工具进入的按键序列 | 5 次 Stop/Reset 成功 | E1 | 01:17:16 移除 1746 三节点 → 01:18:05 出现 12FE；UNIT-A 待复现 |
+| 维修模式驱动/访问 | 绑定 `usbprint.sys`；无需管理员可打开设备接口 | E1 | `CreateFile` + DeviceIoControl 只读成功 |
+| 标准 IEEE-1284 标识 | 167 字节响应，2 字节前缀 `a7a7` + ASCII；MFG Canon / MDL Device / DES Canon Device / VER 1.050 / STA 10 / HRI CHN / PDR 7 | E1 | `IOCTL_USBPRINT_GET_1284_ID (0x220034)` 标准只读；证据 SHA-256 `42501a49…5281` |
+| Vendor 会话/命令 | 未验证 | — | 未发送任何 vendor set/get；需要已知可用工具对照或更多证据 |
+| EEPROM information 打印 | 手册有，但需 Service Tool；非面板菜单直接按键 | E0 | 未执行；D 值仍未取得 |
 | Service Mode 功能集合 | 打印/EEPROM 保存/深度清洁/计数器清除/面板检查/校正/高风险初始化等 | E0 | 见 `HARDWARE.md` 功能地图；具体命令与可用性未验证 |
 | 废墨 D 值/PS 值位置与编码 | 未知 | — | G 系列协议求解方法可借鉴，寄存器地址不可照搬 |
 | 废墨复位命令/提交语义 | 未知 | — | 未尝试，未实现 |
 | 额外服务命令 | 未探测 | — | 路线图 M4，先只读 |
 
-## 待验证问题（M1）
+## M1 问题核对
 
-1. 当前在线的是 UNIT-A 还是 UNIT-B？
-2. 按 MP288 按键序列后 LED 如何变化？USB 是否断开重连？新 VID/PID、设备类、接口、端点？
-3. 维修模式下 Windows 绑定 `usbprint.sys` 还是其他驱动？设备管理器是否显示新设备？
-4. 在不按工具按钮的情况下，维修模式能否打印 EEPROM information？D 值是多少？
-5. UNIT-B 在 P10 下能否进入维修模式？若不能，错误发生在按键前还是切换后？
+1. 当前在线的是 UNIT-A 还是 UNIT-B？→ **UNIT-B（P10）**，用户确认。
+2. 按 MP288 按键序列后 LED/USB 如何？→ 5 次序列成功；Windows 接入提示音；电源灯亮，
+   警告灯间歇闪 4 下；USB 从 `1746` 三节点重枚举为单一 `12FE`（时间线见上）。
+3. 维修模式下绑定什么驱动？→ `usbprint.sys`，单一 `07/01/02` 接口，无需管理员可打开。
+4. 不按工具按钮能否打印 EEPROM？→ 手册要求连接电脑上的 Service Tool；没有证据表明
+   MP288 能用面板按键选 EEPROM 打印；不盲试。D 值仍未取得。
+5. UNIT-B 在 P10 下能否进维修模式？→ **能**（USB 已证实），尽管警告灯仍间歇闪 4 下。
+   尚未确认 P10 故障是否影响后续 Service Tool 功能。
 
 ## 抓包计划（M2 前）
 
