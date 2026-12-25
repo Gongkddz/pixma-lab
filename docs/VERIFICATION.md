@@ -238,6 +238,17 @@
   `2be26db63bd2ccaaee126428233b94f0dfa255850d72965346883d91f2299c53`。
 - 实验后设备仍 `04A9:12FE service`；未发 SET、未读 EEPROM、未写入。
 
+### 补齐真实 v3400 帧：type2 selector0000 + query26（03:04:10）
+
+- 使用 MP280 的 type2 直接 functor2 send（R 表 send）、零填充 app frame：
+  selector `00 04 01 10 00 00 + 14×00` → payload `aac4fdcaa5dbe7c4c8a8a5dd8aa6ecaf53c1889b`；
+  query `00 02 01 26 + 16×00` → payload `aac4cbcaa5dbe7c4c8a8a5dd8aa6eca953c1889b`。
+  这是 v3400 高层实际构造的 selector/query 帧（而不是 G6020 的 0x15）。
+- P10 上两个 SET 成功，GET 0x86 轮询 60 次全为 0。原始 JSON
+  `vendor_85_type2_query26_20261226T030410.json`，SHA-256
+  `bcca9f2fd9e6b85fe377d39c8472e4c1bfb7f974273c656c3313fc758781a68a`。
+- 实验后设备仍 `04A9:12FE service`；未读 EEPROM、未清零、未确认写入。
+
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
 - 新增 `vendor-read`：固定只发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`，不暴露任意命令参数，
