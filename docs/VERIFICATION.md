@@ -321,3 +321,17 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 - 已做后的设备状态：`04A9:12FE service`（仅只读请求；未清零、未写 EEPROM）。
 - 验证过程还发现并修复了一个产品 bug：首块 6B 头含两个 NUL，终止条件必须从第 2 块
   才检查 NUL；修复后 32 块完整。Ruff 通过、pytest 60 项通过。
+
+### alpha.8 Release 资产与打包 exe 验收
+
+- GitHub Actions `Release v0.1.0-alpha.8` 成功（run `51843053578`，preview，
+  `isPrerelease=true`）：<https://github.com/Gongkddz/pixma-lab/releases/tag/v0.1.0-alpha.8>。
+- 下载 `pixma-lab-windows-x64.zip` 核对 SHA-256
+  `ca1fa829fb60d14c5a052efce8cf2435417d746e4d919fddd645bfdacba3e0d8`，与
+  `SHA256SUMS.txt` 和 GitHub asset digest 一致。解包后 exe SHA-256
+  `853ea2de…a87a6`；`pixma-lab.exe version --json` 报 `0.1.0-alpha.8`、`frozen=true`。
+- **打包后的 alpha.8 exe** 对 P10 运行 `eeprom-read --json` 成功：32 块、
+  `D_percent=20.7`、`firmware=1.050`、`ok=true`。`update check --json` 报
+  `latest=0.1.0-alpha.8`, `has_update=false`, release URL 指向本仓库。
+- 本次未做 alpha.7→alpha.8 的自动替换实测（此前 alpha.6→alpha.7 已验证过自更新路径）；
+  当前源码树与 GitHub main 同步。
