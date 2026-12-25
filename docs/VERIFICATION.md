@@ -227,6 +227,17 @@
   `e2f380420218f0f9e28f78e7b18397dd6de76eedbc659c98346351884a90c1fd`。
   设备仍 `04A9:12FE service`；未读 EEPROM、未清零、未执行已知写入。
 
+### 只读 IOCTL 0x16000c 文本读取（03:02:01）
+
+- 发送 `DeviceIoControl(0x16000c)`、无输入缓冲，输出缓冲 1024 字节；P10 返回成功，
+  收到 **166 字节 ASCII**。内容与标准 1284 标识相同但没有 `a7a7` 前缀，例如：
+  `MFG:Canon;CMD:...;MDL:Device;...;VER:1.050;STA:10;...;PSE:<redacted>;`.
+- 这说明 `0x408900` / `0x408ff0` 走的只读文本 Ioctl 路径在 P10 上可用，也给
+  `0x408ff0` 的版本字段解析提供了真实输入。原始 JSON（含唯一码 PSE，gitignored）：
+  `captures/private/experiments/ioctl_16000c_read_20261226T030201.json`，SHA-256
+  `2be26db63bd2ccaaee126428233b94f0dfa255850d72965346883d91f2299c53`。
+- 实验后设备仍 `04A9:12FE service`；未发 SET、未读 EEPROM、未写入。
+
 ## alpha.7：只读 `vendor-read`（GET 0x8a）发布与自更新验收
 
 - 新增 `vendor-read`：固定只发送 `IOCTL 0x22003c` + 3 字节头 `8a 00 00`，不暴露任意命令参数，
