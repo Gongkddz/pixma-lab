@@ -5,6 +5,39 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8] — 2026-12-26
+
+### Added
+
+- `eeprom-read` command: pure-Python, read-only MP280/MP288 EEPROM reader for
+  Windows service mode (`04A9:12FE`). It performs the fixed handshake
+  (`0x81 000003`), derives the per-session seed from GET `0x82`, builds the
+  reversed Type3 envelopes for the fixed selector `0x10 0000` and query `0x15`,
+  then decrypts the 20-byte `GET 0x86` blocks into the EEPROM information text.
+- Public `mp280_protocol` module with the reversed Type3 index/code/shift
+  tables, session-seed derivation, envelope construction, encrypt/decrypt,
+  EEPROM reassembly and headline/counter field parsing.
+- Test vectors captured from official Service Tool v3400 sessions and a live
+  P10 read; synthetic EEPROM text is used in tracked tests (no real serial
+  number is committed).
+
+### Verified on hardware (UNIT-B, P10, service mode)
+
+- Official Service Tool v3400 (run on the owner's Windows host under Frida
+  tracing) opened **EEPROM Information** via `EEPROM Save` and reported
+  `MP280`, `VER 1.050`, `D=020.7`, `DF=00003`, `ER0..ER9`, `PC`, `TPAGE`,
+  `CH_BK=146`, `CH_CL=084`, `SC` and the rest of the dump.
+- The independently written Python reader (`pixma-lab eeprom-read`) then
+  produced the same 32-block dump and parsed values byte-for-byte, including
+  `D_percent = 20.7`. Type3 encryption was verified against two captured
+  plaintext/ciphertext pairs before going live.
+
+### Safety / not changed
+
+- Read-only: no waste-ink counter reset, no EEPROM write, no arbitrary vendor
+  command parameter. Writes remain blocked behind the project's evidence,
+  backup, dry-run, read-back and rollback gates.
+
 ## [0.1.0-alpha.7] — 2026-12-26
 
 ### Added

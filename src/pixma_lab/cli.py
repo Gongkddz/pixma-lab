@@ -67,6 +67,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     vendor_read.add_argument("--json", action="store_true")
 
+    eeprom_read = sub.add_parser(
+        "eeprom-read",
+        help="只读读取 MP280/MP288 EEPROM 信息（已验证 Type3；不清零、不写入）",
+    )
+    eeprom_read.add_argument("--json", action="store_true")
+
     update = sub.add_parser("update", help="检查/下载/安装本仓库 GitHub Releases 的预览版")
     update_sub = update.add_subparsers(dest="update_action", required=True)
 
@@ -337,6 +343,55 @@ def _cmd_vendor_read(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eeprom_read(args: argparse.Namespace) -> int:
+    if sys.platform != "win32":
+        print("错误: 当前 eeprom-read 仅支持 Windows usbprint。", file=sys.stderr)
+        return 1
+    try:
+        from .mp280_protocol import read_mp280_eeprom
+        from .windows_usbprint import find_usbprint_interfaces
+
+        interfaces = find_usbprint_interfaces()
+    except OSError as exc:
+        print(f"错误: 枚举 usbprint 接口失败：{exc}", file=sys.stderr)
+        return 1
+    service = [item for item in interfaces if item.is_mp288_service_mode]
+    if not service:
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "reason": "service_mode_device_not_found",
+                    "usbprint_interfaces": [item.to_dict() for item in interfaces],
+                }
+            )
+        else:
+            print("未发现维修模式 usbprint 设备（04A9:12FE）；未发送任何请求。", file=sys.stderr)
+        return 1
+    interface = service[0]
+    try:
+        snapshot = read_mp280_eeprom(interface.path)
+    except (OSError, ValueError, TimeoutError) as exc:
+        if args.json:
+            _print_json({"ok": False, "interface": interface.to_dict(), "error": str(exc)})
+        else:
+            print(f"错误: MP280 EEPROM 只读请求失败：{exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        _print_json(snapshot.to_dict(interface.to_dict()))
+    else:
+        print("MP280 EEPROM 读取成功（纯 Python Type3 只读协议；未清零、未写入）")
+        print(f"维修模式设备: {interface.vid_pid} | {interface.path}")
+        print(
+            f"握手 keyword {snapshot.keyword.hex()} → seed 0x{snapshot.seed:08x}；"
+            f"解密 {len(snapshot.blocks)} 个 20B 数据块"
+        )
+        print("--- EEPROM Information ---")
+        print(snapshot.text.rstrip("\r\n"))
+        print("只读请求完成；未发送废墨清零或 EEPROM 写入命令。")
+    return 0
+
+
 def _human_update(info: UpdateInfo) -> None:
     print(f"当前版本: {info.current}")
     print(f"更新渠道: {'预览（含 prerelease）' if info.channel == 'preview' else '稳定版'}")
@@ -430,6 +485,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_probe(args)
     if args.command == "vendor-read":
         return _cmd_vendor_read(args)
+    if args.command == "eeprom-read":
+        return _cmd_eeprom_read(args)
     if args.command == "update":
         return _cmd_update(args)
     return 2

@@ -17,9 +17,9 @@
 
 > [!WARNING]
 > **当前是研究预览版。** 最新预览版（以 [Releases](https://github.com/Gongkddz/pixma-lab/releases)
-> 为准）只提供只读设备枚举与指向本仓库的自更新；**还没有**实现维修模式通信、
-> 废墨读取或废墨清零写入。请不要把它当作清零软件使用。`P10` 不是废墨满：
-> MP288 的 `P10` 是打印头电压异常（B200），废墨满对应 `P07`。
+> 为准）支持只读设备枚举、标准 1284 探测与 **只读 EEPROM 信息读取**（含废墨计数 D 值），
+> 以及指向本仓库的自更新；**还没有**实现废墨清零或任何 EEPROM 写入。请不要把它当作
+> 清零软件使用。`P10` 不是废墨满：MP288 的 `P10` 是打印头电压异常（B200），废墨满对应 `P07`。
 
 ## 这是什么
 
@@ -32,7 +32,7 @@
 的 USB 服务通信，验证废墨计数器读取与安全复位，再逐步探测喷头清洁、EEPROM 信息、
 面板自检等可能的服务功能。做到多少写多少，绝不先画按钮再补证据。
 
-<sub>**English:** Pixma Lab is an open, safety-gated maintenance workbench for the Canon PIXMA MP288. The first preview ships read-only USB discovery and a self-updater; service-mode communication and every write operation are still under investigation.</sub>
+<sub>**English:** Pixma Lab is an open, safety-gated maintenance workbench for the Canon PIXMA MP288. This preview ships read-only USB discovery, a standard 1284 probe, a read-only Type3 EEPROM reader (including the waste-ink D value) and a self-updater; every write operation is still blocked.</sub>
 
 ## 现在能做什么
 
@@ -45,7 +45,7 @@
 | 从本仓库检查预览更新 | 已实现 | 查询 `Gongkddz/pixma-lab` 的 GitHub Releases；支持语义化版本与预发布通道 |
 | 校验下载与自定义目录下载 | 已实现 | 强制核对 `SHA256SUMS.txt`；默认缓存到本地数据目录 |
 | Windows 单文件自更新 | 实验性 | 校验后由辅助进程等待退出、替换 exe、保留 `.bak` |
-| 维修模式通信 / 读 EEPROM / 废墨读取 | 研究中 | 目前只有维修手册证据，尚未在真机确认协议 |
+| 只读 EEPROM 信息 `eeprom-read` | 已实现（Windows） | MP288 维修模式 `04A9:12FE`；握手取会话 seed、固定 selector/query、Type3 解密 32 块；**不清零、不写入** |
 | 废墨计数器复位 / 其他写入 | 未实现 | 在证据、备份、回滚、真机读回全部满足前不会开放 |
 
 完整阶段与退出条件见 [Roadmap](docs/ROADMAP.md)；协议当前已知与未知见
@@ -72,6 +72,17 @@ cd .\pixma-lab
 移除都会带时间戳显示并追加到 JSONL（`Ctrl+C` 停止）。它只读，不进入维修模式，也不写 EEPROM。
 进入维修模式后（UNIT-B P10 实测为 `04A9:12FE`）可运行 `.\pixma-lab.exe probe` 发送标准
 只读 IEEE-1284 标识请求，确认通信；不会发送任何厂商写入命令。普通模式下 `probe` 会拒绝请求。
+只读读取 EEPROM（包括 `D=020.7` 这类废墨估计值）可运行：
+
+```powershell
+.\pixma-lab.exe eeprom-read
+.\pixma-lab.exe eeprom-read --json
+```
+
+`eeprom-read` 只发送固定的只读会话：`0x81` 握手、selector `0x10 0000`、query `0x15`
+与 `0x86` 轮询；它没有清零、EEPROM 写入或任意命令参数路径。首次真机验证的 P10 读到
+32 个 20B 数据块，`MP280 / V1.050 / D=020.7 / DF=00003`，与官方 Service Tool v3400
+的 `EEPROM Information` 窗口逐字段一致。
 
 ### 检查与安装更新
 

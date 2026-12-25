@@ -286,3 +286,38 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
   任何 vendor SET 或写入命令；未执行清零、清洁等会改变状态的操作。
 - 未在 Linux 实机上验证 sysfs 枚举（仅有单元测试与 Ubuntu CI 的基础检查）。
 - 未实现废墨清零、喷头清洁、EEPROM 备份等后续功能。
+
+## 2026-12-26 — 官方 EEPROM 读取与自研只读协议真机验收（alpha.8）
+
+### 官方工具对照（Windows 主机，Frida 追踪）
+
+- Owner 明确授权后，在主机隔离工作目录 `state/host-capture/` 运行第三方
+  Service Tool v3400，并用 Frida 记录 `DeviceIoControl` 以及内部
+  `0x409ba0 / 0x409ed0 / 0x40c280 / 0x40bef0` 调用。网络已由静态导入检查确认无
+  WinINet/WinHTTP/WS2 导入；所有捕获文件保存在 gitignored 的私有目录。
+- 点击 `EEPROM Save`（Operation 组）只读取；`EEPROM` 按钮是打印报告（出现
+  Paper Source 后已 Cancel），未执行打印。官方 `EEPROM Information` 窗口显示：
+  `MP280 SN=LFNP66272 CHN V1.050 ST=2016/08/26-19:00 LPT=2024/06/19-01:29`，
+  `D=020.7`，`DF=00003`，`ER0..ER9`，`PC`，`TPAGE`，`CH_BK=146`，
+  `CH_CL=084`，`IL`，`P_ON`，`IF(USB2=1)`，`ASF PAGE`，`EDGE`，`L`，`4x6+KG`，
+  `INK_OFF`，`SC`。完整文本/截图/JSONL 在
+  `captures/private/experiments/official_eeprom_information_20261226.{txt,png}` 与
+  `official_eeprom_trace_with_internal_20261226.jsonl`（SHA-256
+  `4c1e4359…5d43`；内部 hook 与明文 envelope 记录）。
+- 从原始工具调用证实：`0x82` 响应是每次会话变化的 3 字节（例 `87 9a 2a` →
+  seed `0x00d3ca79`；`4b c9 53` → seed `0x00800600`）；`0x409ba0` 的 `a5=3`
+  即 Type3；`0x40bef0` 输出与自研 `encrypt3` 逐字节一致。
+
+### 自研只读读取（不经官方工具）
+
+- `python -m pixma_lab eeprom-read --json` 于 04:22 左右在 P10 上返回 `ok=true`、
+  `block_count=32`、seed `0x004799f1`；解出与官方窗口一致的完整 EEPROM 文本。
+  字段解析：`model=MP280`, `serial=LFNP66272`, `region=CHN`, `firmware=1.050`,
+  `D_percent=20.7`, `DF=00003`, `CH_BK=146`, `CH_CL=084`, `EDGE=01706`,
+  `L=00000`, `4x6+KG=01275`, `PC=M=011 R=007 T=188 D=024 C=145 I=062`,
+  `TPAGE=TTL=24687 COPY=03657`, `SC=TTL=04430 PC=01141 COPY=03289`。
+  原始 JSON（含真实序列号，gitignored）：`state/product_eeprom_read_20261226.json`，
+  SHA-256 `b4650e54…42e0`。
+- 已做后的设备状态：`04A9:12FE service`（仅只读请求；未清零、未写 EEPROM）。
+- 验证过程还发现并修复了一个产品 bug：首块 6B 头含两个 NUL，终止条件必须从第 2 块
+  才检查 NUL；修复后 32 块完整。Ruff 通过、pytest 60 项通过。

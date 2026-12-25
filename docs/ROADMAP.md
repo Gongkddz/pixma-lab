@@ -34,7 +34,8 @@
 - [~] 记录维修模式身份：PID `12FE`、单一 `07/01/02` 接口、绑定 `usbprint.sys`、无需管理员打开；
   端点未单独枚举。
 - [x] 记录 P10 测试机能否进维修模式：能（警告灯仍间歇闪 4 下），未写数据。
-- [ ] 取得 EEPROM information：手册要求通过 Service Tool，非面板菜单直接可选；D 值待取。
+- [x] 取得 EEPROM information：官方 Service Tool v3400 的 `EEPROM Save` 与自研
+  `pixma-lab eeprom-read` 均在 P10 读出 `MP280 V1.050 / D=020.7 / DF=00003`。
 - [x] 形成第一份证据索引：`captures/README.md` 登记 IEEE-1284 只读证据（原始文件本地私有）。
 - [ ] 在 UNIT-A 正常机复现按键、重枚举与标准只读 `probe`，确认跨机一致性。
 
@@ -43,17 +44,19 @@
 
 ## M2 — 建立本机服务通信与只读命令
 
-- [~] 隔离获取并静态分析 Service Tool v3400（未执行、不入库）：已定位 vendor 传输帧头、
-  成对 `0x8b/0x8c` 业务通道与 `EncComm*` 加密层；命令映射/会话加密仍待还原。
+- [x] 隔离获取并静态分析 Service Tool v3400（未入库）：已定位 vendor 传输帧头、
+  成对 `0x8b/0x8c` 业务通道与 `EncComm*` 加密层。
 - [x] 首次受控 Vendor GET-only 真机实验：`GET 0x8a 00 00` 三次稳定返回 20 字节
   `e790a7848ba005c17e2d4f56fcf49cd4b357b4e9`；`0x82/0x8c` 报错、`0x86` 空响应。
   仍未识别响应语义，未发 SET/未读 EEPROM。
-- [ ] 在隔离测试环境抓取一份已知可用工具与 MP288 的 USB 通信，保存前后对照。
-- [ ] 解析请求成帧、校验/加密（若有）与设备响应；未确认前只回放只读命令。
-- [~] 实现 Windows 原生服务通道：已用 `usbprint.sys` + DeviceIoControl 完成标准只读请求；
-  vendor 会话/端点/加密尚未实现。
+- [x] 在 Windows 主机隔离目录运行官方工具并用 Frida 抓取 API I/O 与内部钩子
+  （主人明确授权后，2026-12-26；原始证据保存在 gitignored 私有目录）。
+- [x] 解析请求成帧、校验/加密与设备响应：确认 MP280 为 Type3（`0x40bef0`），
+  已解密 32 个 EEPROM 块并与官方窗口对照。
+- [x] 实现 Windows 原生服务通道：`mp280_protocol.py` + `eeprom-read`（只读）真机成功。
 - [x] `pixma-lab probe`：识别维修模式并发送标准 IEEE-1284 只读标识；UNIT-B 实测成功。
-- [ ] `pixma-lab status`：读取废墨计数（D/PS）、错误码、EEPROM 摘要，与机身打印对照。
+- [~] 只读 EEPROM 已由 `pixma-lab eeprom-read` 提供（含 `D_percent=20.7`）；
+  尚未做 `status` 聚合命令与正常机复现。
 
 **退出条件：** 至少两种只读值能在两台机器上重复且与官方/已知正确读数一致。
 

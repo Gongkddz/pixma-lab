@@ -69,3 +69,24 @@
 
 - 原始抓包放 `captures/private/`（不入库）。公开仓库只放脱敏摘录、哈希与结论。
 - 抓包可能含设备序列号；公开前需要遮蔽并说明处理方式。
+
+## 已确认：MP280 v3400 Type3 只读 EEPROM 会话（alpha.8）
+
+证据级别 **E1 + 官方工具对照**（P10，04A9:12FE）。
+
+1. `SET 0x220038: 81 00 00 03`；`GET 0x22003c: 82 00 00` 返回 3 字节会话
+   keyword。seed = `LE32([kw[2]^0x53, kw[0]^0x4d, kw[1]^0x49, 0])`（例
+   `87 9a 2a` → `0x00d3ca79`；`4b c9 53` → `0x00800600`；每次会话变化）。
+2. Type3 加解密（`0x408770` → `0x40c280` → `0x40bef0`）：对 20B 数据块
+   `out[IDX3[seed%5][i]] = in[i] ^ CODES3[seed%7][i] ^ low8(seed >> SHIFT3[i&3])`；
+   IDX3/CODES3/SHIFT3 生成见 `src/pixma_lab/mp280_protocol.py`。两组真实明密文
+   向量已逐字节验证。
+3. envelope：`00 12 01 <cmd>` + 16B MSVC 时间种子随机字节；按命令块写入特殊字节与
+   payload 散列（0x10: special offset1=0xDD, indexes [9,5]；0x15: offset3=0x6D）。
+4. 只读流程：SET `85 0000 + encrypt3(envelope(00 04 01 10 00 00))` →
+   GET 0x86 轮询直到 20B selector ack → SET
+   `85 0000 + encrypt3(envelope(00 02 01 15))` → 轮询 GET 0x86 得 32×20B 数据块
+   → `decrypt3` → 首块去 6B 头、拼接、取 NUL 前 ASCII 文本。文本行分隔为 `\n\r`。
+5. 真机读数（P10）：`D=020.7`、`DF=00003`、`MP280 V1.050` 等；官方工具与自研
+   `eeprom-read` 结果一致。**没有实现清零/写入**；`0x85` 在本项目只由固定只读
+   selector/query 构造函数生成，CLI 不接受任意命令。

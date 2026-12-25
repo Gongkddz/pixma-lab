@@ -309,3 +309,16 @@
 GET 0x86 60 次为空（JSON SHA-256 `bcca9f2f…a68a`）。可见即使补上真实 query 26，
 当前 type2/type3 加密或绑定仍未成立；不能继续靠猜。下一步需精确确认 method 的 16 位
 版本参数，或取得一次真正成功的工具发送帧作为对照。
+
+## 最终闭环（2026-12-26，alpha.8）
+
+- 真实官方工具捕获证明 MP280 走 **type3**（`0x409ba0 a5=3`），不是 type2。
+  seed 由 `0x408a60/0x40aaf0` 从 0x82 3 字节 keyword 变换得到，并在 `0x409ba0 a2` 验证。
+- type3 加密 = `0x40c280 → 0x40bef0`，不是 functor2 `0x40b4f0`。`0x40bef0` 用
+  `0x40bac0/0x40b820/0x40be60` 三张表，算法与 `mp280_protocol.py` 一致，
+  两组官方明密文逐字节匹配。
+- `0x409ed0` 生成 envelope：`00 12 01 cmd` + 16B MSVC rand（时间种子）；0x10 的
+  特殊字节 0xDD、indexes [9,5]，0x15 的特殊字节 0x6D。真机读取使用 selector
+  `000401100000` 后 query `00020115`，再 GET 0x86 收 32 个 20B 块。
+- 官方 EEPROM Information 与自研 `eeprom-read` 读数一致：`D=020.7`，`DF=00003`，
+  `MP280 V1.050`；至此只读 EEPROM 链路闭环。写入/清零仍未实现。
