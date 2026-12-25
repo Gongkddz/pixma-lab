@@ -5,6 +5,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] — 2026-12-26
+
+### Changed
+
+- Documentation and preview-status refresh; link the verification log from README.
+- Acceptance target for the repaired self-updater path (alpha.3 → alpha.4).
+
+### Not changed
+
+- No printer communication or write capability was added; read-only only.
+
 ## [0.1.0-alpha.3] — 2026-12-26
 
 ### Fixed

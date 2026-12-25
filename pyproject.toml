@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pixma-lab"
-version = "0.1.0a3"
+version = "0.1.0a4"
 description = "Open, safety-gated maintenance workbench for Canon PIXMA MP288 printers"
 readme = "README.md"
 requires-python = ">=3.11"

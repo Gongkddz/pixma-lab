@@ -16,10 +16,10 @@
 </p>
 
 > [!WARNING]
-> **当前是研究预览版。** `v0.1.0-alpha.1` 只提供只读设备枚举与指向本仓库的
-> 自更新；**还没有**实现维修模式通信、废墨读取或废墨清零写入。请不要把它当作
-> 清零软件使用。`P10` 不是废墨满：MP288 的 `P10` 是打印头电压异常（B200），
-> 废墨满对应 `P07`。
+> **当前是研究预览版。** 最新预览版（以 [Releases](https://github.com/Gongkddz/pixma-lab/releases)
+> 为准）只提供只读设备枚举与指向本仓库的自更新；**还没有**实现维修模式通信、
+> 废墨读取或废墨清零写入。请不要把它当作清零软件使用。`P10` 不是废墨满：
+> MP288 的 `P10` 是打印头电压异常（B200），废墨满对应 `P07`。
 
 ## 这是什么
 
@@ -47,7 +47,8 @@
 | 废墨计数器复位 / 其他写入 | 未实现 | 在证据、备份、回滚、真机读回全部满足前不会开放 |
 
 完整阶段与退出条件见 [Roadmap](docs/ROADMAP.md)；协议当前已知与未知见
-[Protocol evidence ledger](docs/PROTOCOL.md)。
+[Protocol evidence ledger](docs/PROTOCOL.md)；每次发布与自更新的真实执行记录见
+[Verification log](docs/VERIFICATION.md)。
 
 ## 下载与运行
 
@@ -76,9 +77,12 @@ cd .\pixma-lab
 - 更新源硬编码为本仓库 `Gongkddz/pixma-lab`，不需要 token，也不依赖自建服务器。
 - 当前为预览版时默认接受 prerelease；也可用 `--stable` / `--prerelease` 显式选择。
 - `download` 会验证 zip 的 SHA-256 并检查压缩包结构；哈希不符立即删除并拒绝。
+- 网络抖动、SSL 提前断开或响应体截断会自动退避重试；最终仍必须通过 SHA-256 校验。
 - `install` 只支持可写目录中的便携 exe：下载、校验后把新 exe 暂存为 `.new`，由
   PowerShell 辅助进程在当前进程退出后换入，旧版本保留为 `pixma-lab.exe.bak`。
   安装后程序会退出，请重新启动新版验证：`.\pixma-lab.exe version`。
+- **alpha.1 / alpha.2 的安装辅助脚本有缺陷，不能靠自身更新。** 如果正在用这两个旧
+  预览版，请手动下载 alpha.3 或更新版本；从 alpha.3 起辅助脚本已修复。
 - 源码运行（`python -m pixma_lab`）不能自替换，请用 `git pull`。
 
 所有命令均可加 `--json`（`version`、`doctor`、`devices`、`update check/download`）
