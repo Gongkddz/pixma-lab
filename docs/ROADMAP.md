@@ -64,9 +64,12 @@
 按优先级评估，每项先只读后写入，并独立记入协议账本：
 
 - [ ] 读取打印页数、错误历史、固件/型号/地区信息。
-- [ ] 面板自检、EEPROM 信息打印、测试页打印。
-- [ ] 喷头清洁（普通/深度）与喷嘴检查触发。
-- [ ] 运输模式、扫描相关服务参数、对齐/进纸校准（仅在证据充分时）。
+- [ ] 打印/诊断：Test Print、EEPROM Print、Nozzle Check、Integration Print、Auto Cleaning、CD-R/LF-Eject/Left Margin 图。
+- [ ] 保存：Save EEPROM information to computer（优先做只读备份/恢复研究）。
+- [ ] 喷头清洁：Deep Cleaning（消耗墨水；明确确认后）。
+- [ ] 面板自检（Panel Check）与扫描相关只读参数。
+- [ ] 校正：CD-R、LF/EJECT、Auto LF/EJ、Left Margin（仅在证据与安全流程充分时）。
+- [ ] 明确排除默认实现：EEPROM Initialization、Machine Serial Number Clearing、Set Destination 等高危操作。
 - [ ] 固件识别与兼容矩阵（不做未验证的固件刷新）。
 
 ## M5 — 面向普通用户的完整应用

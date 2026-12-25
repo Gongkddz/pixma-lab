@@ -14,6 +14,23 @@
 > 普通模式 `VID_04A9 PID_1746`，Windows 打印机队列名 `Canon MP280 series Printer`，
 > 端口 `USB005`。目前无法仅凭系统设备名判断它是 UNIT-A 还是 UNIT-B。
 
+### 普通模式只读枚举基线（2026-12-26，E1）
+
+- USB 复合设备：`bcdDevice/REV_0005`，BusReportedDeviceDesc 为 `MP280 series`；
+  驱动 `usbccgp`，位于根集线器 Port 2；子接口父设备同一复合设备。
+- 接口 MI00：设备类 `ff/00/ff`（厂商自定义），绑定 `usbscan.sys`，驱动版本
+  `17.0.4.28`；设备描述 `Canon MP280 ser`。
+- 接口 MI01：设备类 `07/01/02`（printer class），绑定 `usbprint.sys`，驱动版本
+  `10.0.26100.9818`；描述 `USB 打印支持` / 友好名 `Canon MP280 series`。
+- PnP 中还能看到一组状态为 `Unknown` 的历史设备记录（来自之前的连接），
+  **不是当前在线设备**；`pixma-lab devices` 只枚举 present 节点，当前为 3 个节点。
+- 以上为 Windows 设备属性/SetupAPI 只读结果；不含序列号。
+
+### 当前只读监视
+
+`pixma-lab watch --interval 0.5 --jsonl state/service-mode-20261226.jsonl` 已运行，
+初始快照仅普通模式节点；截至本次记录没有新增/移除事件。等待用户确认 UNIT-A/B 并按键。
+
 ## MP288 错误码分流（来自维修手册）
 
 | 现象 | 含义 | 是否正确清零对象 |
@@ -39,6 +56,25 @@ EEPROM，但会改变打印机状态并可能影响打印队列。**
 - 可通过维修模式菜单打印 EEPROM information，用于修前/修后对照。
 - 某些老款 Pixma（如 MP140–MP970）可纯按键复位废墨计数器，但该清单不含
   MP280/MP287/MP288；MP288 手册写的是通过 Service Tool 设置。
+
+### Service Mode 功能地图（来自维修手册，E0；本机未执行）
+
+手册 2-1 节列出 Service Tool/Service Mode 可做的功能，说明官方工具远不止清零。
+以下是**功能面与安全分类**，不代表每项都走同一条 USB 命令或已在本项目验证：
+
+| 类别 | 手册列出的功能 | 本项目策略 |
+|---|---|---|
+| 打印/诊断（优先只读） | Test Print、EEPROM Print、Nozzle Check、Integration Print、Auto Cleaning、CD-R/LF-EJECT/Left Margin 校正图打印 | M1/M4 先做打印与读取；不写配置 |
+| 保存 | Save EEPROM information to the computer | 若可通过已证实的只读通道实现，优先做成备份；这是工具功能，不等同于面板按键 |
+| 清洁 | Deep Cleaning（喷头深度清洁） | 需要消耗墨水/改变喷头状态，只在有明确用户确认与证据后提供 |
+| 计数器清除 | Clear Main Ink Absorber Counter、Clear Platen Ink Absorber Counter | M3 核心；仅在备份/白名单/物理废墨处理后受控执行 |
+| 操作（高风险） | EEPROM Initialization、Panel Check、Machine Serial Number Clearing、Set Destination | Panel Check 只读自检可评估；其余会改身份/配置，**默认不实现、不试验** |
+| 校正 | CD-R Correction、LF/EJECT Correction、Auto LF/EJ Correction、Left Margin Correction | 需专用校准页/流程；先记录证据，证据不足不做 |
+| 计数设置 | Ink Absorber Counter（Main 等）、Wetting Liquid Counter；Flatbed Scanner adjustment | Ink Counter 为 M3 复位对象；其余未证实不做 |
+
+> 参考：同一维修手册 Service Mode 小节；实际界面/功能可见性以 MP288 对应版本为准。
+> 不要因为手册列了某项就把它做成按钮——尤其是 EEPROM Initialization、清序列号、
+> Set Destination 等高风险操作。
 
 ## P10 故障机初步诊断（无侵入优先）
 
