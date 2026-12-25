@@ -276,10 +276,11 @@
 - `0x409ba0` 汇编确认：20B 缓冲先用 5 个 dword 清零，再经 `0x431fc0(buffer, frame, len)`
   普通 memcpy 写入 frame；随后 `0x409ed0(type, buffer)`。当 type!=3 时 0x409ed0 不做
   EncDBMdl 改写，所以 type2 明文正是“frame + 零填充 20B”。
-- `0x40b4f0` 的 send 使用 `0x40b0c0` 生成的 index 表（它是 `0x40b290` 各置换的逆），
-  但循环是 `out[S[i]]=in[i]^ks[S[i]]`；代数上等价于公开代码里用原 `0x40b290` 表做
-  `out[i]=in[R[i]]^ks`。**因此此前用 R 表做 send=True 的公式是正确的，不能把逆表直接
-  套进 send=True 的 out[i] 写法**；后一尝试为反向错误，已排除。
+- `0x40b4f0` 的 send 使用 `0x40b0c0` 生成的 index 表 S（它是 `0x40b290` 各置换 R 的逆），
+  循环是 `out[S[i]]=in[i] ^ codes[i] ^ (seed>>shift[i&3])`（**codes/shift 用循环下标 i，
+  不是 S[i]**）。令 j=S[i]，等价于公开代码用原 R 表做 `out[j]=in[R[j]] ^ codes[R[j]]...`。
+  **因此此前用 R 表做 send=True 的公式是正确的，不能把逆表直接套进 send=True 的 out[i]
+  写法**；后一尝试为反向错误，已排除。
 - type2 的 20B 零填充明文（R 表 send）和逆表变体在 P10 上都只得到 0x86 空；
   type3 用时间播种 MSVC rand 动态 envelope 的变体也为空（JSON SHA-256 `e2f38042…c1fd`）。
   目前能排除：固定/动态 envelope 随机源、index 表方向、单纯零填充 type2。
