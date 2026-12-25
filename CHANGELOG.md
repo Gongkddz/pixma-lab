@@ -5,6 +5,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 
 ## [Unreleased]
 
+### Documentation
+
+- Add [HANDBOOK.md](HANDBOOK.md): a single field guide / lab handbook for the
+  MP280/MP288 service mode — verified USBPRINT transport, session seed, Type3
+  envelope and cipher, EEPROM reading and clearing protocol, EEPROM field
+  dictionary, official Service Tool capability matrix, Frida capture/dry-run
+  methods, pitfalls and a two-minute handoff checklist for future agents.
+
 ## [0.1.0-alpha.9] — 2026-12-26
 
 ### Added

@@ -22,6 +22,12 @@
 > 与自更新。请先物理检查废墨垫/外接废墨瓶；P10 机的 `P10` 是打印头电压异常（B200），
 > 不是废墨满，硬件故障时官方与本项目清零都会被打印机拒绝。
 
+> [!TIP]
+> **新来的开发者、研究者或下一位 agent：请先读 [HANDBOOK.md](HANDBOOK.md)。**
+> 它是本项目的 MP288 服务模式工具书：已验证的 USBPRINT/Type3/EEPROM/清零协议、
+> EEPROM 字段词典、官方 Service Tool 功能矩阵、Frida 实验方法、走过的弯路与最佳实践、
+> 明确列出的未知问题。README 讲产品怎么用，HANDBOOK 讲事实、方法与边界。
+
 ## 这是什么
 
 喷墨打印机的“废墨清零”不是魔法：固件在非易失性存储里累计废墨估计值，达到阈值
@@ -33,7 +39,7 @@
 的 USB 服务通信，验证废墨计数器读取与安全复位，再逐步探测喷头清洁、EEPROM 信息、
 面板自检等可能的服务功能。做到多少写多少，绝不先画按钮再补证据。
 
-<sub>**English:** Pixma Lab is an open, safety-gated maintenance workbench for the Canon PIXMA MP288. This preview ships read-only USB discovery, a standard 1284 probe, a read-only Type3 EEPROM reader (including the waste-ink D value) and a self-updater; every write operation is still blocked.</sub>
+<sub>**English:** Pixma Lab is an open, safety-gated maintenance workbench for the Canon PIXMA MP288. This preview ships read-only USB discovery, a standard 1284 probe, a read-only Type3 EEPROM reader (including the waste-ink D value), a gated Clear Ink Counter command verified on a healthy printer, and a self-updater. Start with the [MP288 Service Mode Handbook](HANDBOOK.md) for the verified protocol, field dictionary, lab methods and known unknowns.</sub>
 
 ## 现在能做什么
 
@@ -50,7 +56,8 @@
 | 受控废墨计数器清零 `clear-counter` | 已实现（Windows） | MP280 白名单；默认 dry-run；`--apply` + 输入 `CLEAR`（或 `--yes`）；自动备份；固定 `cmd 0x0D` 单次写入、写后读回 |
 | 其他 EEPROM 写入 / 配置修改 | 未实现 | 在证据、备份、回滚、真机读回全部满足前不会开放 |
 
-完整阶段与退出条件见 [Roadmap](docs/ROADMAP.md)；协议当前已知与未知见
+完整阶段与退出条件见 [Roadmap](docs/ROADMAP.md)；想了解协议、字段、实验方法和坑，
+从 **[HANDBOOK.md](HANDBOOK.md)** 开始；逐实验的协议证据见
 [Protocol evidence ledger](docs/PROTOCOL.md)；每次发布与自更新的真实执行记录见
 [Verification log](docs/VERIFICATION.md)。
 
