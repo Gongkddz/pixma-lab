@@ -164,3 +164,8 @@ absorber 值/第一字节语义尚未验证。产品只开放 Clear Main；Targe
 清零前 vs 清零+断电重启+复印一页后：`TPAGE.TTL/COPY`、`SC.TTL/COPY`、
 `ASF.All/PP` 各 +1；`PC.C` +1；`P_ON.S` +1；`LPT` 更新为复印时间；ER/CH_*/IL 等
 不变。方向性证据（不一定每张都+1，需更多页验证）。详见 HANDBOOK §8。
+
+### Clear Ink Counter Absorber=Platen（dry-run，本地拒绝）
+
+选 Platen 点 Clear Set → 官方 `Error 002`，日志无 vendor SET/GET；MP280 v3400
+本地能力表只接受 Main，未发送任何帧。此项不是协议失败，不实现/不写入 Platen。

@@ -414,7 +414,9 @@ SC(TTL=00340 PC=00063 COPY=00277)
 | EEPROM（Print 报告按钮） | `[已捕获-界面]` | 点击弹 Paper Source（RearTray/Cassette）；未打印；协议未知 |
 | EEPROM Save | `[已验证]` | 读取完整 EEPROM 文本；对应 `eeprom-read` 的 32 块读流程；`Save As` 可导出 |
 | Clear Ink Counter → Set（Absorber Main） | `[已验证]` | 健康机 `0x0D 0000` 成功；P10 error 009；产品 `clear-counter` |
+| Clear Ink Counter → Set（Absorber Platen/其它） | `[不支持-已捕获]` | 在 MP280 上选 `Platen` 点 Set → 官方 `Error 002`，Frida 日志零 vendor SET/GET；工具本地能力表拒绝（推测其它非 Main 选项同样不支持，未逐个点） |
 | Ink Absorber Counter → Set（Counter Value 0） | `[已捕获]` | P10 上同一会话发送同一 `0x0D 0000`；健康机未单独复测，可能只是同一清零入口 |
+| Ink Absorber Counter → Set（Counter Value 10/20/50） | `[已验证]` | 健康机真实写入 `0x0D 0001/0002/0005` → D=10/20/50%、DF=09/04/01；均可用 Clear→D0/DF01000 归零 |
 | Set Destination → Region Set | `[未知]` | 未点；可能是写入配置，高风险，不要盲目试 |
 
 ### Other 标签页（已列出控件，绝大多数未测）

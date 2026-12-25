@@ -469,3 +469,16 @@ alpha.1 / alpha.2 作为早期预览保留在 Releases 历史中，但请勿用�
 - ER/CH_*/IL/EDGE/L/4x6+KG/INK_OFF 等未变。
 这为这些字段的含义提供了对照方向；精确单位（是否每张+1、是否含双面等）尚未全部证明。
 已更新 HANDBOOK §8 字段词典。
+
+## 2026-12-26 — Clear Ink Counter Absorber=Platen dry-run：官方本地 Error 002
+
+- 健康机 D=0.0、DF=01000；官方 Service Tool v3400 在过滤 dry-run hook 下运行
+  （放行握手/只读，所有非读 SET 拦截）。选择 Main 的 `Clear Ink Counter →
+  Absorber = Platen` 后点击 Set（automationId 1015）：工具直接弹
+  `Error! (error code : 002)`；Frida 日志只有 192 行 HOOK_READY，**零个 vendor
+  SET/GET 帧**，说明是本地机型能力表拒绝（不是写被拦截）。
+- 关闭后自研只读确认 D 仍 0.0、DF 仍 01000
+  （`state/after-platen-error002.json`）；日志（gitignored）
+  `captures/private/experiments/official_platen_clear_error002_20261226.jsonl`。
+- 结论：MP280/v3400 的 Clear Ink Counter 只确认支持 Absorber=Main；Platen 在本地被
+  拒绝。其它 Absorber 选项未逐个点击，不能声称全部逐一验证。

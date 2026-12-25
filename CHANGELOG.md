@@ -6,6 +6,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 ## [Unreleased]
 
 ### Documentation
+- Recorded dry-run negative result: Clear Ink Counter with Absorber=Platen on
+  MP280 returns official Error 002 locally (zero vendor frames); only Main was
+  exercised successfully.
 - Field-dictionary update from a controlled one-page copy diff: TPAGE TTL/COPY,
   SC TTL/COPY and ASF All/PP +1, PC.C +1, P_ON.S +1, LPT updated; ER/CH_*/IL unchanged.
 - Verified `cmd 0x0D` target-value writes on the healthy printer: payload
